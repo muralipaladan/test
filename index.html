@@ -1,233 +1,908 @@
 <!DOCTYPE html>
 <html lang="ml">
 <head>
+    <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js');
+    });
+  }
+</script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QR കോഡ് സ്കാനർ - WhatsApp Web</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background: linear-gradient(135deg, #25D366, #128C7E);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 15px;
-        }
-        .container {
-            background: #fff;
-            border-radius: 20px;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
-            padding: 25px;
-            max-width: 450px;
-            width: 100%;
-            text-align: center;
-        }
-        .logo {
-            width: 70px;
-            height: 70px;
-            margin: 0 auto 15px;
-            background: #25D366;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 38px;
-        }
-        h1 {
-            color: #075E54;
-            font-size: 22px;
-            margin-bottom: 8px;
-        }
-        .subtitle {
-            color: #666;
-            font-size: 14px;
-            margin-bottom: 20px;
-        }
-        #reader {
-            width: 100%;
-            border-radius: 15px;
-            overflow: hidden;
-            border: 3px solid #25D366;
-            margin-bottom: 15px;
-            background: #000;
-        }
-        #result {
-            font-size: 13px;
-            color: #075E54;
-            background: #e8f5e9;
-            padding: 12px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            word-break: break-all;
-            display: none;
-        }
-        .btn {
-            background: #25D366;
-            color: #fff;
-            border: none;
-            padding: 14px 25px;
-            border-radius: 25px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            width: 100%;
-            margin-bottom: 10px;
-            transition: 0.3s;
-        }
-        .btn:hover {
-            background: #128C7E;
-        }
-        .btn:disabled {
-            background: #ccc;
-            cursor: not-allowed;
-        }
-        .btn-secondary {
-            background: #075E54;
-        }
-        .manual-link {
-            display: block;
-            margin-top: 15px;
-            color: #128C7E;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .manual-link:hover {
-            text-decoration: underline;
-        }
-        .note {
-            font-size: 12px;
-            color: #999;
-            margin-top: 15px;
-            line-height: 1.5;
-        }
-    </style>
-    <!-- HTML5 QR Code Scanner Library -->
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a73e8">
+    <title>Location Map - Master Location Sketch Studio V4.4</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&display=swap">
+
+    <!--
+      ========== LIBRARY LOAD OPTIONS ==========
+      A) LOCAL (default) — offline + faster after cache on GitHub Pages
+      B) CDN — smaller repo; needs internet every cold load
+      Use only ONE set. Comment the other.
+    -->
+    <!-- A) LOCAL -->
+    <script src="lib/pdf.min.js"></script>
+    <script src="lib/jspdf.umd.min.js"></script>
+    <script src="lib/qrcode.min.js"></script>
+
+    <!-- B) CDN (uncomment these 3 and comment LOCAL block above)
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    -->
+
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="container">
-        <div class="logo">📷</div>
-        <h1>QR കോഡ് സ്കാനർ</h1>
-        <p class="subtitle">WhatsApp Web ലേക്ക് ലോഗിൻ ചെയ്യാൻ QR സ്കാൻ ചെയ്യുക</p>
+    <!-- ================= GOOGLE SLIDES STYLE TOP HEADER ================= -->
+    <header class="g-header">
+        <div class="g-title-row">
+            <div class="g-brand-left">
+                <div class="g-doc-icon" title="Location Sketch Map Studio" onclick="resetZoomAndPan()">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <path d="M9 4v16M15 4v16M3 10h18"/>
+                    </svg>
+                </div>
+                <div class="g-title-stack">
+                    <div class="g-title-input-row">
+                        <input type="text" id="docTitleInput" class="g-doc-title" value="Location Map" title="Rename Map">
+                        <span class="g-status-icon" title="Star Document" onclick="this.textContent = this.textContent === '☆' ? '★' : '☆'">☆</span>
+                        <span class="g-status-icon" title="Saved Maps Folder" onclick="openSavedMapsPanel()">📁</span>
+                        <span class="g-status-icon" title="Auto-saved in Browser Storage">☁️</span>
+                    </div>
+                    <!-- Google Slides Menu Bar -->
+                    <nav class="g-menubar">
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'fileMenu')">File</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'editMenu')">Edit</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'viewMenu')">View</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'insertMenu')" style="font-weight:600; color:#1a73e8;">Insert</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'formatMenu')">Format</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'slideMenu')">Slide</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'arrangeMenu')">Arrange</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'toolsMenu')">Tools</div>
+                        <div class="g-menu-item" onclick="openMenuDropdown(event, 'helpMenu')" style="font-weight:600;">Help</div>
+                    </nav>
+                </div>
+            </div>
 
-        <div id="reader"></div>
+            <!-- Quick Save & Mode Actions -->
+            <div class="g-header-right">
+                <button class="g-pill-btn" id="deviceModeBtn" onclick="toggleDeviceMode()">🖥️ PC Mode</button>
+                <button class="g-pill-btn" onclick="openModal('qrModal')">📍 Map QR</button>
+                <button class="g-pill-btn purple" onclick="window.saveToLocationMapFolder()" title="Save into Downloads/Location Map folder (or pick folder)">💾 Save File</button>
+                <button class="g-pill-btn" onclick="window.openFromLocationMapFolder()" title="Open .lsm.json from Location Map folder">📂 Open File</button>
+                <button class="g-pill-btn" onclick="openSavedMapsPanel()">📁 My Maps</button>
+                <button class="g-pill-btn" onclick="restoreLastWork()" title="Restore work before accidental file load">↩ Restore</button>
+                <button class="g-pill-btn success" onclick="compileAndSavePDF()">📥 PDF</button>
+                <button class="g-pill-btn danger" onclick="openModal('clearConfirmModal')">🗑️ Clear</button>
+            </div>
+        </div>
+    </header>
 
-        <div id="result"></div>
+    <!-- ================= GOOGLE SLIDES / DRAWINGS ICON TOOLBAR ================= -->
+    <div class="g-toolbar-wrap">
+        <div class="g-toolbar">
+            <!-- Sidebar Toggle & Undo/Redo/Print -->
+            <button class="tb-btn" onclick="toggleSidebar()" title="Toggle Slide Thumbnail Panel">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+            </button>
+            <button class="tb-btn" onclick="undoLast()" title="Undo Line/Erase (Ctrl+Z)">
+                <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+            </button>
+            <button class="tb-btn" onclick="redoLast()" title="Redo Line/Erase (Ctrl+Y)">
+                <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5v0A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+            </button>
+            <button class="tb-btn" onclick="compileAndSavePDF()" title="Print / Export PDF">
+                <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </button>
 
-        <button id="startBtn" class="btn" onclick="startScanner()">
-            ▶️ ക്യാമറ തുറക്കുക
-        </button>
+            <div class="tb-sep"></div>
 
-        <button id="stopBtn" class="btn btn-secondary" onclick="stopScanner()" style="display:none;">
-            ⏹️ ക്യാമറ നിർത്തുക
-        </button>
+            <!-- Zoom Select -->
+            <select id="zoomSelect" class="tb-select" onchange="applyPresetZoom(this.value)" title="Zoom Level">
+                <option value="fit" selected>Fit</option>
+                <option value="0.5">50%</option>
+                <option value="0.75">75%</option>
+                <option value="1">100%</option>
+                <option value="1.25">125%</option>
+                <option value="1.5">150%</option>
+                <option value="2">200%</option>
+            </select>
 
-        <a href="https://web.whatsapp.com" target="_blank" class="manual-link">
-            അല്ലെങ്കിൽ WhatsApp Web നേരിട്ട് തുറക്കുക →
-        </a>
+            <div class="tb-sep"></div>
 
-        <p class="note">
-            ⚠️ ക്യാമറ ഉപയോഗിക്കാൻ അനുമതി നൽകണം. HTTPS അല്ലെങ്കിൽ localhost ൽ മാത്രമേ ക്യാമറ പ്രവർത്തിക്കൂ.
-        </p>
+            <!-- Select / Move Items Cursor (Google Slides Blue Pointer Icon) -->
+            <button id="selectToolBtn" class="tb-btn active" onclick="activateSelectTool()" title="Select / Move Items & Symbols">
+                <svg viewBox="0 0 24 24"><path d="m4 3 7 18 2.5-7.5L21 11z" fill="currentColor"/></svg>
+            </button>
+
+            <!-- Pan / Hand Tool -->
+            <button id="panToolBtn" class="tb-btn" onclick="activatePanTool()" title="Pan / Move Page">
+                <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+            </button>
+
+            <!-- Text Box Button (Google Slides style: click then drag to size) + Paste -->
+            <button id="textToolBtn" class="tb-btn" onclick="activateTextTool()" title="Text Box — click & drag on map to set size (Google Slides style)">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M12 8v9"/></svg>
+            </button>
+            <button class="tb-btn" onclick="pasteTextFromClipboard()" title="Paste Text with Font from Word/Clipboard">
+                📋
+            </button>
+
+            <!-- INSERT SHAPE & SURVEY SYMBOLS BUTTON (Circle+Square icon from screenshot) -->
+            <button id="shapeDropdownBtn" class="tb-btn" onclick="openMenuDropdown(event, 'shapeSymbolsMenu')" title="Shapes & Survey Conventional Symbols">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="9" cy="9" r="6"/>
+                    <rect x="10" y="10" width="10" height="10" rx="1" fill="#edf2fa"/>
+                </svg>
+                <span>Symbols</span>
+                <span style="font-size:10px;">▾</span>
+            </button>
+
+            <!-- INSERT LINE & DOUBLE ROAD LINE DROPDOWN BUTTON (Diagonal Line icon from screenshot) -->
+            <button id="lineDropdownBtn" class="tb-btn" onclick="openMenuDropdown(event, 'lineToolsMenu')" title="Line, Connectors & Double-Line Roads">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="5" cy="19" r="2.2" fill="currentColor"/>
+                    <circle cx="19" cy="5" r="2.2" fill="currentColor"/>
+                    <line x1="6.5" y1="17.5" x2="17.5" y2="6.5" stroke-width="2.2"/>
+                </svg>
+                <span id="activeLineLabel">Line / Road</span>
+                <span style="font-size:10px;">▾</span>
+            </button>
+
+            <!-- Eraser Button -->
+            <button id="eraserToggleBtn" class="tb-btn" onclick="toggleEraserMode()" title="Eraser Tool">
+                🧽 <span id="eraserStatusText">Eraser</span>
+            </button>
+            <select id="eraserSize" class="tb-select" onchange="updateEraserSize()" title="Eraser Size">
+                <option value="12">S (12px)</option>
+                <option value="20" selected>M (20px)</option>
+                <option value="34">L (34px)</option>
+            </select>
+
+            <div class="tb-sep"></div>
+
+            <!-- Line / Polygon Color, Snap & Bend (valavu) -->
+            <label class="tb-btn" title="Polygon / Shape Fill Color">
+                🎨 <input type="color" id="polygonFillColor" value="#90EE90" style="width:20px;height:20px;border:none;padding:0;background:transparent;cursor:pointer;">
+            </label>
+            <label class="tb-btn" style="font-size:11.5px;" title="Enable Polygon Interior Fill">
+                <input type="checkbox" id="polygonFillEnabled" checked> Fill
+            </label>
+            <label class="tb-btn" style="font-size:11.5px;" title="Magnetic snap — endpoints &amp; vertices lock within 12 screen-px (green ring shows the target). Hold Alt / Ctrl while drawing to skip snap for that stroke · press S to switch on/off · zoom in to place lines very close. Lines are ALWAYS perfectly straight, with or without snap.">
+                <input type="checkbox" id="straightMode" checked> Snap 12px
+            </label>
+            <label class="tb-btn" style="font-size:11.5px;" title="Bend (valavu) mode — click every corner point of a road / line; corners become smooth curves. Hairpin = 3 clicks (V shape) with a small radius. Double-click / Enter to finish · press B to switch. OFF = drag draws a perfect straight line.">
+                <input type="checkbox" id="bendMode"> Bend
+            </label>
+            <label class="tb-btn" style="font-size:11.5px;padding-left:4px;padding-right:6px;" title="Bend radius in px — bigger = wider curve, smaller = tighter hairpin. Select a bent road and change this box to tune it live.">
+                R <input type="number" id="bendRadius" value="40" min="2" max="600" step="2" style="width:50px;font-size:11.5px;border:1px solid #dadce0;border-radius:4px;padding:1px 3px;"> px
+            </label>
+            <label class="tb-btn" style="font-size:11.5px;" title="Road middle dashed line (− − − −) between the two road edges">
+                <input type="checkbox" id="roadCenterLine"> Center − − −
+            </label>
+
+            <div class="tb-sep"></div>
+
+            <!-- TEXT FORMATTING: Font Family, Size, B, I, U, Color, Text Align, Line Spacing -->
+            <select id="fontFamilySelect" class="tb-select" style="max-width:125px;" title="Font Family">
+                <option value="Arial" selected>Arial</option>
+                <option value="'Noto Sans Malayalam', Arial">Malayalam (Noto)</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Tahoma">Tahoma</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Impact">Impact</option>
+            </select>
+
+            <button class="tb-btn" onclick="stepFontSize(-1)" title="Decrease font size by 1 px (works on the selected text box; with nothing selected it changes the size of the next text box)">−</button>
+            <select id="fontSizeSelect" class="tb-select" title="Font size (default 12 px). Select a text box to change its size — with nothing selected this sets the size for the next text box.">
+                <option value="8px">8</option>
+                <option value="9px">9</option>
+                <option value="10px">10</option>
+                <option value="11px">11</option>
+                <option value="12px" selected>12</option>
+                <option value="13px">13</option>
+                <option value="14px">14</option>
+                <option value="16px">16</option>
+                <option value="18px">18</option>
+                <option value="20px">20</option>
+                <option value="24px">24</option>
+                <option value="28px">28</option>
+                <option value="32px">32</option>
+                <option value="42px">42</option>
+            </select>
+            <button class="tb-btn" onclick="stepFontSize(1)" title="Increase font size by 1 px">+</button>
+
+            <button class="tb-btn" id="boldBtn" onclick="toggleTextFormat('bold')" title="Bold" style="font-weight:700;">B</button>
+            <button class="tb-btn" id="italicBtn" onclick="toggleTextFormat('italic')" title="Italic" style="font-style:italic;">I</button>
+            <button class="tb-btn" id="underlineBtn" onclick="toggleTextFormat('underline')" title="Underline" style="text-decoration:underline;">U</button>
+            <label class="tb-btn" title="Text Color">
+                <span style="font-weight:700;border-bottom:3px solid #000;" id="textColorIndicator">A</span>
+                <input type="color" id="textColorPicker" value="#000000" onchange="applyTextColor(this.value)" style="width:0;height:0;opacity:0;position:absolute;">
+            </label>
+
+            <!-- Text & Line Alignment Dropdown -->
+            <button class="tb-btn" onclick="openMenuDropdown(event, 'alignMenu')" title="Text Align, Line Spacing & Item Alignment">
+                <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                <span style="font-size:10px;">▾</span>
+            </button>
+
+            <div class="tb-sep"></div>
+
+            <button id="drawingLockBtn" class="tb-btn" onclick="toggleDrawingLock()" title="Lock drawings — only Select, Group, Move, Resize, Delete allowed">
+                🔓 Lock
+            </button>
+            <button class="tb-btn" onclick="selectAllPaths()" title="Select all drawings">⬚ All</button>
+            <button class="tb-btn" onclick="openHelpModal()" title="How to use this tool" style="font-weight:600;color:#1a73e8;">❓ Help</button>
+        </div>
     </div>
 
-    <script>
-        let html5QrCode = null;
-        let isScanning = false;
+    <!-- ================= DROPDOWN 1: LINE & DOUBLE-LINE ROAD MENU (Matches Screenshot + Survey Roads) ================= -->
+    <div id="lineToolsMenu" class="g-dropdown" style="width: 295px;">
+        <div class="g-dd-header">Google Drawing Lines & Connectors</div>
+        <div class="g-dd-item" data-line="basicLine" onclick="selectDrawingLine('basicLine', 'Straight Line')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><line x1="5" y1="19" x2="19" y2="5" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>Straight Line</span>
+            <span class="dd-shortcut">Start→End</span>
+        </div>
+        <div class="g-dd-item" data-line="pointerArrow" onclick="selectDrawingLine('pointerArrow', 'Arrow')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5" stroke="#202124" stroke-width="2"/><polyline points="10 5 19 5 19 14" fill="none" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>Arrow</span>
+            <span class="dd-shortcut">Pointer</span>
+        </div>
+        <div class="g-dd-item" data-line="elbowConnector" onclick="selectDrawingLine('elbowConnector', 'Elbow Connector')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/><polyline points="4 19 12 19 12 5 20 5" fill="none" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>Elbow Connector</span>
+            <span class="dd-shortcut">90° Bend</span>
+        </div>
+        <div class="g-dd-item" data-line="curvedConnector" onclick="selectDrawingLine('curvedConnector', 'Curved Connector')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/><path d="M4 19 C 12 19, 12 5, 20 5" fill="none" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>Curved Connector</span>
+            <span class="dd-shortcut">Smooth</span>
+        </div>
+        <div class="g-dd-item" data-line="curveLine" onclick="selectDrawingLine('curveLine', 'Curve')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 17 C 8 5, 16 22, 21 7" fill="none" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>Curve</span>
+            <span class="dd-shortcut">Multi-Pt</span>
+        </div>
+        <div class="g-dd-item" data-line="polylineTool" onclick="selectDrawingLine('polylineTool', 'Polyline')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><polyline points="4 18 9 7 16 15 20 5" fill="none" stroke="#202124" stroke-width="2"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="15" r="2"/></svg></span>
+            <span>Polyline</span>
+            <span class="dd-shortcut">Click Pts</span>
+        </div>
+        <div class="g-dd-item" data-line="polygonTool" onclick="selectDrawingLine('polygonTool', '🟩 Polygon')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><polygon points="12 3 21 9 18 20 6 20 3 9" fill="rgba(144,238,144,0.5)" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>🟩 Polygon (with Fill)</span>
+            <span class="dd-shortcut">Click Pts</span>
+        </div>
+        <div class="g-dd-item" data-line="scribbleTool" onclick="selectDrawingLine('scribbleTool', 'Scribble')">
+            <span class="dd-icon"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M3 15c3-6 6 6 9 0s6 4 9-3" fill="none" stroke="#202124" stroke-width="2"/></svg></span>
+            <span>Scribble</span>
+            <span class="dd-shortcut">Freehand</span>
+        </div>
 
-        function startScanner() {
-            if (isScanning) return;
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-header">🛣️ Double-Line Roads & Survey Lines</div>
 
-            document.getElementById('startBtn').disabled = true;
-            document.getElementById('startBtn').innerText = 'ക്യാമറ തുറക്കുന്നു...';
+        <div class="g-dd-item selected" data-line="nh" onclick="selectDrawingLine('nh', '🛣️ NH Road')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="3" x2="23" y2="3" stroke="#000" stroke-width="2.2"/><line x1="1" y1="11" x2="23" y2="11" stroke="#000" stroke-width="2.2"/></svg></span>
+            <span>🛣️ NH Road (Double Line - Wide)</span>
+        </div>
+        <div class="g-dd-item" id="customRoadItem" data-line="custom" onclick="selectCustomRoad()" title="Draw a road of any width — black edge lines stay 1.75 px">
+            <span class="dd-icon"><svg width="22" height="16" viewBox="0 0 24 16"><line x1="1" y1="2" x2="23" y2="2" stroke="#000" stroke-width="2"/><line x1="1" y1="14" x2="23" y2="14" stroke="#000" stroke-width="2"/></svg></span>
+            <span>🛣️ Custom Road</span>
+            <span class="dd-shortcut custom-road-ctl" onclick="event.stopPropagation()">
+                <input type="number" id="customRoadWidth" min="6" max="150" step="1" value="30" aria-label="Custom road width in pixels"
+                       oninput="updateCustomRoadInfo()"
+                       onkeydown="event.stopPropagation(); if (event.key === 'Enter') { event.preventDefault(); selectCustomRoad(); }"> px
+            </span>
+        </div>
+        <div id="customRoadInfo" class="custom-road-info"></div>
+        <div class="g-dd-item" data-line="sh" onclick="selectDrawingLine('sh', '🛤️ SH Road')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="4" x2="23" y2="4" stroke="#000" stroke-width="2"/><line x1="1" y1="10" x2="23" y2="10" stroke="#000" stroke-width="2"/></svg></span>
+            <span>🛤️ SH Road (State Highway)</span>
+        </div>
+        <div class="g-dd-item" data-line="pwd" onclick="selectDrawingLine('pwd', 'PWD Road')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="4.5" x2="23" y2="4.5" stroke="#000" stroke-width="1.8"/><line x1="1" y1="9.5" x2="23" y2="9.5" stroke="#000" stroke-width="1.8"/></svg></span>
+            <span>PWD Road (Double Line)</span>
+        </div>
+        <div class="g-dd-item" data-line="panchayat" onclick="selectDrawingLine('panchayat', 'Panchayat Road')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="5" x2="23" y2="5" stroke="#000" stroke-width="1.5"/><line x1="1" y1="9" x2="23" y2="9" stroke="#000" stroke-width="1.5"/></svg></span>
+            <span>Panchayat Road (Double Line)</span>
+        </div>
+        <div class="g-dd-item" data-line="mud" onclick="selectDrawingLine('mud', 'Mud Road')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="4.5" x2="23" y2="4.5" stroke="#000" stroke-width="1.5" stroke-dasharray="4 3"/><line x1="1" y1="9.5" x2="23" y2="9.5" stroke="#000" stroke-width="1.5" stroke-dasharray="4 3"/></svg></span>
+            <span>Mud Road (Dashed Double Line)</span>
+        </div>
+        <div class="g-dd-item" data-line="path" onclick="selectDrawingLine('path', '🚶 Foot Path')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="7" x2="23" y2="7" stroke="#000" stroke-width="2" stroke-dasharray="2 3"/></svg></span>
+            <span>🚶 Foot Path (Dotted)</span>
+        </div>
+        <div class="g-dd-item" data-line="stream" onclick="selectDrawingLine('stream', '🌊 Stream')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="7" x2="23" y2="7" stroke="#1769aa" stroke-width="5"/><line x1="1" y1="7" x2="23" y2="7" stroke="#b8d8ef" stroke-width="2.4"/></svg></span>
+            <span>🌊 Stream / Canal (Blue Double)</span>
+        </div>
+        <div class="g-dd-item" data-line="railway" onclick="selectDrawingLine('railway', '🚂 Railway')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="4.5" x2="23" y2="4.5" stroke="#000" stroke-width="1.4"/><line x1="1" y1="9.5" x2="23" y2="9.5" stroke="#000" stroke-width="1.4"/><line x1="5" y1="2.5" x2="5" y2="11.5" stroke="#000" stroke-width="1.4"/><line x1="12" y1="2.5" x2="12" y2="11.5" stroke="#000" stroke-width="1.4"/><line x1="19" y1="2.5" x2="19" y2="11.5" stroke="#000" stroke-width="1.4"/></svg></span>
+            <span>🚂 Railway Track</span>
+        </div>
+        <div class="g-dd-item" data-line="electricLine" onclick="selectDrawingLine('electricLine', '⚡ Electric Line')">
+            <span class="dd-icon">⚡</span>
+            <span>⚡ Electric Line</span>
+        </div>
+        <div class="g-dd-item" data-line="plotLine" onclick="selectDrawingLine('plotLine', '🟥 Plot Line')">
+            <span class="dd-icon"><svg width="22" height="14" viewBox="0 0 24 14"><line x1="1" y1="7" x2="23" y2="7" stroke="red" stroke-width="2.5"/></svg></span>
+            <span>🟥 Plot Boundary Line (Red)</span>
+        </div>
+        <div class="g-dd-item" data-line="squarePlot" onclick="selectDrawingLine('squarePlot', '🟩 Square Plot')">
+            <span class="dd-icon">🟩</span>
+            <span>🟩 Square Plot / Polygon Box</span>
+        </div>
+    </div>
 
-            html5QrCode = new Html5Qrcode("reader");
+    <!-- ================= DROPDOWN 2: SHAPES & SURVEY SYMBOLS MEGA MENU ================= -->
+    <div id="shapeSymbolsMenu" class="g-dropdown symbols-mega-panel">
+        <div class="symbols-controls-bar">
+            <select id="iconSizeSelect" class="tb-select" style="border:1px solid #dadce0;" title="Symbol Size">
+                <option value="tiny">Tiny</option>
+                <option value="small">Small</option>
+                <option value="medium" selected>Medium</option>
+                <option value="large">Large</option>
+            </select>
+            <select id="labelFontSize" class="tb-select" style="border:1px solid #dadce0;" title="Label Font Size (default 12 px)">
+                <option value="9px">Label 9px</option>
+                <option value="10px">Label 10px</option>
+                <option value="11px">Label 11px</option>
+                <option value="12px" selected>Label 12px</option>
+                <option value="13px">Label 13px</option>
+                <option value="14px">Label 14px</option>
+                <option value="15px">Label 15px</option>
+            </select>
+        </div>
+        <div class="symbol-tabs">
+            <button type="button" class="symbol-tab active" data-symbol-tab="builtin">Built-in symbols</button>
+            <button type="button" class="symbol-tab" data-symbol-tab="online">🌐 Online search</button>
+        </div>
+        <div id="builtInSymbolsSection">
+            <div class="symbols-controls-bar" style="border-bottom:none;margin-bottom:4px;padding-bottom:4px;">
+                <input type="text" id="symbolSearchInput" class="symbols-search" placeholder="🔍 Search built-in (House, Door, Fridge, Scooter…)" autocomplete="off">
+            </div>
+            <div class="g-dd-header" style="padding-left:2px;">Click a symbol to place on map</div>
+            <div id="symbolsGridContainer" class="symbols-grid"></div>
+        </div>
+        <div id="onlineSymbolsSection" style="display:none;">
+            <div class="symbols-controls-bar" style="border-bottom:none;margin-bottom:4px;padding-bottom:4px;">
+                <input type="text" id="onlineSymbolSearchInput" class="symbols-search" placeholder="Search online: door, vathil, kinar, ambalam, വീട്…" autocomplete="off">
+                <button type="button" id="onlineSymbolSearchBtn" class="tb-btn" style="flex-shrink:0;padding:6px 12px;">Search</button>
+            </div>
+            <div id="onlineSymbolChips" class="online-chips"></div>
+            <div id="onlineSymbolsStatus" style="font-size:11px;color:#5f6368;padding:4px 6px;">Type a word (English / Manglish / Malayalam) and press Search / Enter (needs internet)</div>
+            <div id="onlineSymbolsGrid" class="symbols-grid online-symbols-grid"></div>
+        </div>
+    </div>
 
-            const config = {
-                fps: 10,
-                qrbox: { width: 250, height: 250 },
-                aspectRatio: 1.0
-            };
+    <!-- ================= DROPDOWN 3: ALIGNMENT & LINE SPACING MENU ================= -->
+    <div id="alignMenu" class="g-dropdown" style="width: 235px;">
+        <div class="g-dd-header">Text Horizontal Align</div>
+        <div class="g-dd-item" onclick="setTextAlignment('left')"><span>⬅️ Align Left</span></div>
+        <div class="g-dd-item" onclick="setTextAlignment('center')"><span>↔️ Align Center</span></div>
+        <div class="g-dd-item" onclick="setTextAlignment('right')"><span>➡️ Align Right</span></div>
+        <div class="g-dd-item" onclick="setTextAlignment('justify')"><span>☰ Justify</span></div>
 
-            html5QrCode.start(
-                { facingMode: "environment" },  // പിൻ ക്യാമറ ഉപയോഗിക്കാൻ
-                config,
-                onScanSuccess,
-                onScanError
-            ).then(() => {
-                isScanning = true;
-                document.getElementById('startBtn').style.display = 'none';
-                document.getElementById('stopBtn').style.display = 'block';
-                document.getElementById('startBtn').disabled = false;
-                document.getElementById('startBtn').innerText = '▶️ ക്യാമറ തുറക്കുക';
-            }).catch(err => {
-                alert('ക്യാമറ തുറക്കാൻ കഴിഞ്ഞില്ല: ' + err);
-                document.getElementById('startBtn').disabled = false;
-                document.getElementById('startBtn').innerText = '▶️ ക്യാമറ തുറക്കുക';
-            });
-        }
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-header">Line Spacing (Height)</div>
+        <div class="g-dd-item" onclick="setTextLineHeight('1.0')"><span>1.0 Single</span></div>
+        <div class="g-dd-item" onclick="setTextLineHeight('1.25')"><span>1.25 Compact</span></div>
+        <div class="g-dd-item" onclick="setTextLineHeight('1.5')"><span>1.5 Normal</span></div>
+        <div class="g-dd-item" onclick="setTextLineHeight('2.0')"><span>2.0 Double</span></div>
 
-        function stopScanner() {
-            if (html5QrCode && isScanning) {
-                html5QrCode.stop().then(() => {
-                    isScanning = false;
-                    document.getElementById('startBtn').style.display = 'block';
-                    document.getElementById('stopBtn').style.display = 'none';
-                }).catch(err => {
-                    console.log('Stop error:', err);
-                });
-            }
-        }
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-header">Selected Item Page Alignment</div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('left')"><span>⇤ Align Left of Page</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('center')"><span> centre Horizontally</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('right')"><span>⇥ Align Right of Page</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('top')"><span>⇡ Align Top of Page</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('middle')"><span>Vertical Center</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('bottom')"><span>⇣ Align Bottom of Page</span></div>
+    </div>
 
-        function onScanSuccess(decodedText, decodedResult) {
-            // സ്കാൻ വിജയിച്ചു
-            const resultDiv = document.getElementById('result');
-            resultDiv.style.display = 'block';
-            resultDiv.innerHTML = '✅ <strong>സ്കാൻ ചെയ്തത്:</strong><br>' + decodedText;
+    <!-- ================= TOP MENU BAR DROPDOWNS (File, Edit, View, Insert, Format, Slide, Arrange, Tools) ================= -->
+    <div id="fileMenu" class="g-dropdown">
+        <div class="g-dd-item" onclick="openModal('clearConfirmModal');closeAllDropdowns()"><span>📄 New Blank Sketch</span></div>
+        <div class="g-dd-item" onclick="loadKeralaRevenueTemplate();closeAllDropdowns()"><span>📋 Load ലൊക്കേഷൻ മാപ്പ് Template</span></div>
+        <div class="g-dd-item" onclick="document.getElementById('bgUploader').click();closeAllDropdowns()"><span>🖼️ Upload Background (Image / PDF)</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="window.saveToLocationMapFolder();closeAllDropdowns()"><span>💾 Save to Location Map folder</span><span class="dd-shortcut">Ctrl+S</span></div>
+        <div class="g-dd-item" onclick="window.exportOpenableLauncherFile();closeAllDropdowns()"><span>🌐 Export openable file (.lsm.html → opens website)</span></div>
+        <div class="g-dd-item" onclick="window.openFromLocationMapFolder();closeAllDropdowns()"><span>📂 Open from Location Map folder</span></div>
+        <div class="g-dd-item" onclick="window.openMapProjectFilePicker();closeAllDropdowns()"><span>📂 Open any .lsm.json / .lsm.html</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="saveNamedMapToIDB();closeAllDropdowns()"><span>💾 Save to My Maps (this browser)</span></div>
+        <div class="g-dd-item" onclick="saveAsNewMapToIDB();closeAllDropdowns()"><span>💾 Save As new name in My Maps</span></div>
+        <div class="g-dd-item" onclick="openSavedMapsPanel();closeAllDropdowns()"><span>📁 My Maps</span></div>
+        <div class="g-dd-item" onclick="restoreLastWork();closeAllDropdowns()"><span>↩ Restore last work</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="compileAndSavePDF();closeAllDropdowns()"><span>📥 Download as PDF</span></div>
+        <div class="g-dd-item" onclick="window.printMapPage();closeAllDropdowns()"><span>🖨️ Print / Save as PDF (exact page)</span></div>
+        <div class="g-dd-item" onclick="exportMapAsPNG();closeAllDropdowns()"><span>🖼️ Download as PNG Image</span></div>
+    </div>
 
-            // ബീപ്പ് ശബ്ദം
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const oscillator = audioCtx.createOscillator();
-                oscillator.frequency.value = 800;
-                oscillator.connect(audioCtx.destination);
-                oscillator.start();
-                oscillator.stop(audioCtx.currentTime + 0.2);
-            } catch(e) {}
+    <div id="editMenu" class="g-dropdown">
+        <div class="g-dd-item" onclick="undoLast();closeAllDropdowns()"><span>↩️ Undo Drawing / Erase</span><span class="dd-shortcut">Ctrl+Z</span></div>
+        <div class="g-dd-item" onclick="redoLast();closeAllDropdowns()"><span>↪️ Redo Drawing / Erase</span><span class="dd-shortcut">Ctrl+Y</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="undoLastItem();closeAllDropdowns()"><span>↩️ Undo Last Added Symbol/Item</span></div>
+        <div class="g-dd-item" onclick="redoLastItem();closeAllDropdowns()"><span>↪️ Redo Last Symbol/Item</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="copySelectionForOffice();closeAllDropdowns()"><span>📋 Copy selection as image (Office)</span><span class="dd-shortcut">Ctrl+C</span></div>
+        <div class="g-dd-item" onclick="pasteTextFromClipboard();closeAllDropdowns()"><span>📋 Paste text / formatting</span><span class="dd-shortcut">Ctrl+V</span></div>
+        <div class="g-dd-item" onclick="showClipboardHelp();closeAllDropdowns()"><span>⚙️ Clipboard settings & compatibility</span></div>
+        <div class="g-dd-item" onclick="duplicateSelectedPaths();closeAllDropdowns()"><span>📄 Duplicate selection inside map</span><span class="dd-shortcut">Ctrl+D</span></div>
+        <div class="g-dd-item" onclick="deleteSelectedItem();closeAllDropdowns()"><span>🗑️ Delete Selected Item</span><span class="dd-shortcut">Del</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" style="font-size:11px;color:#5f6368;cursor:default;"><span>V Select · H Pan · T Text · E Eraser · R Rotate 90°</span></div>
+    </div>
 
-            // വൈബ്രേഷൻ (മൊബൈലിൽ)
-            if (navigator.vibrate) navigator.vibrate(200);
+    <div id="viewMenu" class="g-dropdown">
+        <div class="g-dd-item" onclick="resetZoomAndPan();closeAllDropdowns()"><span>🔍 Zoom to Fit Page</span></div>
+        <div class="g-dd-item" onclick="toggleGridLines();closeAllDropdowns()"><span>📏 Toggle Drawing Grid</span></div>
+        <div class="g-dd-item" onclick="toggleSidebar();closeAllDropdowns()"><span>📑 Toggle Left Thumbnail Panel</span></div>
+    </div>
 
-            // സ്കാനിംഗ് നിർത്തുക
-            stopScanner();
+    <!-- INSERT MENU: Directly exposes Text Box, Shape/Survey Symbols, Line/Double-Line Roads, QR Code, Background -->
+    <div id="insertMenu" class="g-dropdown" style="width: 260px;">
+        <div class="g-dd-item" onclick="activateTextTool();closeAllDropdowns()">
+            <span class="dd-icon">📝</span>
+            <span>Text Box (drag to size)</span>
+        </div>
+        <div class="g-dd-item" onclick="closeAllDropdowns();openMenuById('shapeSymbolsMenu', document.getElementById('shapeDropdownBtn'))">
+            <span class="dd-icon">🏛️</span>
+            <span>Shape & Survey Symbols ▸</span>
+        </div>
+        <div class="g-dd-item" onclick="closeAllDropdowns();openMenuById('lineToolsMenu', document.getElementById('lineDropdownBtn'))">
+            <span class="dd-icon">🛣️</span>
+            <span>Line & Double-Line Roads ▸</span>
+        </div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="closeAllDropdowns();openModal('qrModal')">
+            <span class="dd-icon">📍</span>
+            <span>Google Map QR Code</span>
+        </div>
+        <div class="g-dd-item" onclick="closeAllDropdowns();addQuickSymbol('NORTH_ARROW','North Arrow')">
+            <span class="dd-icon">🧭</span>
+            <span>North Compass Arrow</span>
+        </div>
+        <div class="g-dd-item" onclick="closeAllDropdowns();addQuickSymbol('PLOT_MARKER','Main Plot')">
+            <span class="dd-icon">📐</span>
+            <span>Main Plot Marker</span>
+        </div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="closeAllDropdowns();document.getElementById('bgUploader').click()">
+            <span class="dd-icon">🖼️</span>
+            <span>Background Image / PDF</span>
+        </div>
+    </div>
 
-            // QR ഒരു URL ആണെങ്കിൽ തുറക്കാൻ ചോദിക്കുക
-            if (decodedText.startsWith('http')) {
-                setTimeout(() => {
-                    if (confirm('ലിങ്ക് തുറക്കണോ?\n' + decodedText)) {
-                        window.open(decodedText, '_blank');
-                    }
-                }, 300);
-            }
-        }
+    <div id="formatMenu" class="g-dropdown">
+        <div class="g-dd-item" onclick="toggleTextFormat('bold');closeAllDropdowns()"><span><b>B</b> Bold Text</span></div>
+        <div class="g-dd-item" onclick="toggleTextFormat('italic');closeAllDropdowns()"><span><i>I</i> Italic Text</span></div>
+        <div class="g-dd-item" onclick="toggleTextFormat('underline');closeAllDropdowns()"><span><u>U</u> Underline Text</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="setTextAlignment('left');closeAllDropdowns()"><span>⬅️ Align Left</span></div>
+        <div class="g-dd-item" onclick="setTextAlignment('center');closeAllDropdowns()"><span>↔️ Align Center</span></div>
+        <div class="g-dd-item" onclick="setTextAlignment('right');closeAllDropdowns()"><span>➡️ Align Right</span></div>
+    </div>
 
-        function onScanError(errorMessage) {
-            // സ്കാൻ ചെയ്യുമ്പോൾ ഉണ്ടാകുന്ന സാധാരണ എറർ - നොക്കണ്ട
-        }
+    <div id="slideMenu" class="g-dropdown">
+        <div class="g-dd-item" onclick="setOrientationValue('portrait');closeAllDropdowns()"><span>▯ Portrait Page</span></div>
+        <div class="g-dd-item" onclick="setOrientationValue('landscape');closeAllDropdowns()"><span>▭ Landscape Page</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="setPageSizeValue('a4');closeAllDropdowns()"><span>📄 Page size: A4</span></div>
+        <div class="g-dd-item" onclick="setPageSizeValue('a3');closeAllDropdowns()"><span>📄 Page size: A3</span></div>
+        <div class="g-dd-item" onclick="setPageSizeValue('a5');closeAllDropdowns()"><span>📄 Page size: A5</span></div>
+        <div class="g-dd-item" onclick="setPageSizeValue('custom');closeAllDropdowns()"><span>📐 Page size: Custom…</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="loadKeralaRevenueTemplate();closeAllDropdowns()"><span>📄 Apply ലൊക്കേഷൻ മാപ്പ് Form</span></div>
+        <div class="g-dd-item" onclick="removeUploadedBackground();closeAllDropdowns()"><span>❌ Clear Background Template</span></div>
+    </div>
 
-        // പേജ് അൺലോഡ് ചെയ്യുമ്പോൾ ക്യാമറ നിർത്തുക
-        window.addEventListener('beforeunload', () => {
-            if (isScanning) stopScanner();
-        });
-    </script>
+    <div id="arrangeMenu" class="g-dropdown">
+        <div class="g-dd-header">Order</div>
+        <div class="g-dd-item" onclick="window.arrangeBringToFront();closeAllDropdowns()"><span>⬆️ Bring to front</span></div>
+        <div class="g-dd-item" onclick="window.arrangeBringForward();closeAllDropdowns()"><span>🔼 Bring forward</span></div>
+        <div class="g-dd-item" onclick="window.arrangeSendBackward();closeAllDropdowns()"><span>🔽 Send backward</span></div>
+        <div class="g-dd-item" onclick="window.arrangeSendToBack();closeAllDropdowns()"><span>⬇️ Send to back</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="toggleRotateTab();closeAllDropdowns()"><span>🔄 Toggle Rotation Sliders</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('center');closeAllDropdowns()"><span>↔️ Center Item Horizontally</span></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('middle');closeAllDropdowns()"><span>↕️ Center Item Vertically</span></div>
+    </div>
+
+    <div id="toolsMenu" class="g-dropdown">
+        <div class="g-dd-item" onclick="toggleEraserMode();closeAllDropdowns()"><span>🧽 Toggle Eraser Mode</span></div>
+        <div class="g-dd-item" onclick="openModal('qrModal');closeAllDropdowns()"><span>📍 Location QR Generator</span></div>
+        <div class="g-dd-item" onclick="toggleDeviceMode();closeAllDropdowns()"><span>📱 Switch PC / Mobile Touch Mode</span></div>
+    </div>
+
+    <div id="helpMenu" class="g-dropdown" style="width:300px;">
+        <div class="g-dd-header">Location Map — Help</div>
+        <div class="g-dd-item" onclick="openHelpModal();closeAllDropdowns()">
+            <span class="dd-icon">📖</span>
+            <span>Full user guide</span>
+        </div>
+        <div class="g-dd-item" onclick="openTutorialVideo();closeAllDropdowns()">
+            <span class="dd-icon">🎬</span>
+            <span>Video tutorial (English)</span>
+        </div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="openHelpModal();closeAllDropdowns()">
+            <span class="dd-icon">🛣️</span>
+            <span>Roads, lines & center dash</span>
+        </div>
+        <div class="g-dd-item" onclick="openHelpModal();closeAllDropdowns()">
+            <span class="dd-icon">🔲</span>
+            <span>Select, group, move, resize</span>
+        </div>
+        <div class="g-dd-item" onclick="openHelpModal();closeAllDropdowns()">
+            <span class="dd-icon">🔒</span>
+            <span>Drawing lock</span>
+        </div>
+        <div class="g-dd-item" onclick="openHelpModal();closeAllDropdowns()">
+            <span class="dd-icon">📝</span>
+            <span>Text, symbols & export</span>
+        </div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="openHelpModal();closeAllDropdowns()">
+            <span class="dd-icon">❓</span>
+            <span>About this application</span>
+        </div>
+    </div>
+
+    <!-- Hidden File Input for Background Image / PDF -->
+    <input type="file" id="mapProjectUploader" accept=".lsm.json,.lsm.html,.json,.html,application/json,text/json,text/html" style="display:none;">
+    <input type="file" id="bgUploader" accept="image/*,application/pdf" style="display:none;">
+    <!-- Hidden Road Type Select for compatibility -->
+    <select id="roadType" style="display:none;">
+        <option value="nh" selected>NH</option>
+        <option value="sh">SH</option>
+        <option value="pwd">PWD</option>
+        <option value="panchayat">Panchayat</option>
+        <option value="mud">Mud</option>
+        <option value="path">Path</option>
+        <option value="stream">Stream</option>
+        <option value="railway">Railway</option>
+        <option value="electricLine">Electric</option>
+        <option value="plotLine">Plot</option>
+        <option value="squarePlot">Square Plot</option>
+        <option value="pointerArrow">Arrow</option>
+        <option value="basicLine">Line</option>
+        <option value="elbowConnector">Elbow Connector</option>
+        <option value="curvedConnector">Curved Connector</option>
+        <option value="curveLine">Curve</option>
+        <option value="polylineTool">Polyline</option>
+        <option value="polygonTool">Polygon</option>
+        <option value="scribbleTool">Scribble</option>
+    </select>
+
+    <!-- ================= MAIN STUDIO WORKSPACE ================= -->
+    <div class="studio-body">
+        <!-- Left Thumbnail Sidebar (Matches Google Slides Screenshot) -->
+        <aside class="slide-sidebar" id="slideSidebar">
+            <div class="slide-thumb-row">
+                <span class="slide-num">1</span>
+                <div class="slide-thumb-box" onclick="resetZoomAndPan()" title="Click to Center Page">
+                    <canvas id="thumbCanvas" width="150" height="212"></canvas>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">Page Setup</span>
+                <select id="pageSizeSelect" class="tb-select" style="border:1px solid #dadce0;width:100%;height:32px;margin-bottom:6px;" onchange="changePageSize()" title="Paper size">
+                    <option value="a5">A5 (148 × 210 mm)</option>
+                    <option value="a4" selected>A4 (210 × 297 mm)</option>
+                    <option value="a3">A3 (297 × 420 mm)</option>
+                    <option value="a2">A2 (420 × 594 mm)</option>
+                    <option value="letter">Letter (216 × 279 mm)</option>
+                    <option value="legal">Legal (216 × 356 mm)</option>
+                    <option value="custom">Custom size…</option>
+                </select>
+                <div id="customPageRow" style="display:none;margin-bottom:6px;font-size:12px;color:#5f6368;align-items:center;gap:4px;">
+                    W <input type="number" id="customPageW" value="210" min="50" max="1500" step="1" style="width:58px;border:1px solid #dadce0;border-radius:4px;padding:3px;" onchange="changePageSize()">
+                    × H <input type="number" id="customPageH" value="297" min="50" max="1500" step="1" style="width:58px;border:1px solid #dadce0;border-radius:4px;padding:3px;" onchange="changePageSize()"> mm
+                </div>
+                <select id="pageOrientation" class="tb-select" style="border:1px solid #dadce0;width:100%;height:32px;" onchange="changePageOrientation()">
+                    <option value="portrait" selected>▯ Portrait</option>
+                    <option value="landscape">▭ Landscape</option>
+                </select>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">Background Form</span>
+                <button class="g-pill-btn" style="width:100%;justify-content:center;" onclick="document.getElementById('bgUploader').click()">🖼️ Upload Image/PDF</button>
+                <button class="g-pill-btn" style="width:100%;justify-content:center;" onclick="loadKeralaRevenueTemplate()">📋 ലൊക്കേഷൻ മാപ്പ് Form</button>
+                <button class="g-pill-btn" style="width:100%;justify-content:center;color:#d93025;" onclick="removeUploadedBackground()">❌ Remove BG</button>
+            </div>
+
+            <div class="sidebar-section">
+                <span class="sidebar-label">Quick Add</span>
+                <button class="g-pill-btn" style="width:100%;justify-content:center;" onclick="addQuickSymbol('NORTH_ARROW','North Arrow')">🧭 North Arrow</button>
+                <button class="g-pill-btn" style="width:100%;justify-content:center;" onclick="addQuickSymbol('HOUSE','House')">🏠 House</button>
+                <button class="g-pill-btn" style="width:100%;justify-content:center;" onclick="activateTextTool()">📝 Text Box</button>
+            </div>
+
+            <div class="sidebar-section layer-section">
+                <span class="sidebar-label">Layers</span>
+                <div id="layerListPanel" class="layer-list-panel">
+                    <div class="layer-empty">No layers yet</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Rulers + Canvas Stage -->
+        <div class="stage-column">
+            <div class="ruler-top"></div>
+            <div class="stage-row">
+                <div class="ruler-left"></div>
+                <div class="workspace-wrapper" id="wrapper">
+                    <div class="workspace-container" id="container">
+                        <div class="a4-page" id="a4Page">
+                            <div class="canvas-container" id="canvasContainer">
+                                <canvas id="mapCanvas" width="794" height="1123"></canvas>
+                                <div class="bg-watermark" id="bgWatermark" style="display:none;"></div>
+                            </div>
+                        </div>
+                        <div class="screen-metadata">👤 Muraleedharan P | 📞 9400849115</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Polyline / Curve Helper Banner -->
+    <div id="polyHintBanner">
+        ✏️ Click points • near start = close polygon with fill • <b>Double-Click</b> / <b>Enter</b> to finish • Fill colour from toolbar 🎨
+    </div>
+
+    <!-- Online / Visit Counter (works when hosted online e.g. GitHub Pages) -->
+    <div id="onlineUsersBadge" title="Live visits when hosted online">
+        <span class="pulse-dot"></span>
+        <span id="onlineUsersCount">—</span>
+        <span id="onlineUsersLabel"> Online</span>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBox"></div>
+
+    <!-- Path right-click context menu (Group / Ungroup / Move / Nodes) -->
+    <div id="pathContextMenu">
+        <div class="g-dd-item" id="ctxGroupBtn" onclick="groupSelectedPaths()">🔗 Group (move together) <span class="dd-shortcut">Ctrl+G</span></div>
+        <div class="g-dd-item" id="ctxUngroupBtn" onclick="ungroupSelectedPaths()">🔓 Ungroup <span class="dd-shortcut">Ctrl+Shift+G</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="copySelectionForOffice();hidePathContextMenu()">📋 Copy for MS Office / OpenOffice <span class="dd-shortcut">Ctrl+C</span></div>
+        <div class="g-dd-item" onclick="duplicateSelectedPaths()">📄 Duplicate <span class="dd-shortcut">Ctrl+D</span></div>
+        <div class="g-dd-item" onclick="startMoveSelectedPaths()">✥ Move all selected</div>
+        <div class="g-dd-item" onclick="fitSelectionToPage()">📐 Fit to page width</div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-header" style="font-size:11px;color:#5f6368;padding:4px 12px;">Rotate selection</div>
+        <div class="g-dd-item" onclick="rotateSelectedPathsByDegrees(90)">🔄 Rotate 90° clockwise <span class="dd-shortcut">R</span></div>
+        <div class="g-dd-item" onclick="rotateSelectedPathsByDegrees(-90)">🔄 Rotate 90° counter-clockwise</div>
+        <div class="g-dd-item" onclick="rotateSelectedPathsByDegrees(180)">🔄 Rotate 180°</div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="enableNodeEditMode()">◉ Edit nodes (drag vertices)</div>
+        <div class="g-dd-item" onclick="applyBendToSelectedPaths()">⌒ Round bends / hairpin (radius from toolbar R)</div>
+        <div class="g-dd-item" onclick="clearBendOnSelectedPaths()">⌐ Sharp corners (remove bend)</div>
+        <div class="g-dd-item" onclick="applyFillToSelectedPaths()">🎨 Apply fill colour</div>
+        <div class="g-dd-item" onclick="clearFillOnSelectedPaths()">⬜ Remove fill</div>
+        <div class="g-dd-item" onclick="applyCenterLineToSelected(true)">− − − Add road center line</div>
+        <div class="g-dd-item" onclick="applyCenterLineToSelected(false)">✕ Remove center line</div>
+        <div class="g-dd-item" onclick="deleteSelectedPaths()">🗑️ Delete selected <span class="dd-shortcut">Del</span></div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-header" style="font-size:11px;color:#5f6368;padding:4px 12px;">Layer order (above / below road)</div>
+        <div class="g-dd-item" onclick="event.stopPropagation();window.bringSelectedPathsToFront()">⬆️ Bring to front (above everything)</div>
+        <div class="g-dd-item" onclick="event.stopPropagation();window.bringSelectedPathsForward()">🔼 Bring forward</div>
+        <div class="g-dd-item" onclick="event.stopPropagation();window.sendSelectedPathsBackward()">🔽 Send backward</div>
+        <div class="g-dd-item" onclick="event.stopPropagation();window.sendSelectedPathsToBack()">⬇️ Send to back (under roads)</div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="clearPathSelection()">✕ Deselect</div>
+        <div class="g-dd-item" style="font-size:11px;color:#5f6368;cursor:default;">Tip: blue handles = resize · top circle = rotate</div>
+    </div>
+
+    <!-- Item (symbol / text) right-click context menu — Google Slides style -->
+    <div id="itemContextMenu">
+        <div class="g-dd-item" onclick="itemRotateBy(90)">🔄 Rotate 90° clockwise</div>
+        <div class="g-dd-item" onclick="itemRotateBy(-90)">🔄 Rotate 90° counter-clockwise</div>
+        <div class="g-dd-item" onclick="itemRotateBy(180)">🔄 Rotate 180°</div>
+        <div class="g-dd-item" onclick="itemShowFreeRotate()">↻ Free rotate (slider)</div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="window.bringSelectedToFront();hideItemContextMenu()">⬆️ Bring to front</div>
+        <div class="g-dd-item" onclick="window.bringSelectedForward();hideItemContextMenu()">🔼 Bring forward</div>
+        <div class="g-dd-item" onclick="window.sendSelectedBackward();hideItemContextMenu()">🔽 Send backward</div>
+        <div class="g-dd-item" onclick="window.sendSelectedToBack();hideItemContextMenu()">⬇️ Send to back</div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('center');hideItemContextMenu()">↔️ Center horizontally</div>
+        <div class="g-dd-item" onclick="alignSelectedItemOnPage('middle');hideItemContextMenu()">↕️ Center vertically</div>
+        <div class="g-dd-sep"></div>
+        <div class="g-dd-item" onclick="copySelectionForOffice();hideItemContextMenu()">📋 Copy for MS Office / OpenOffice <span class="dd-shortcut">Ctrl+C</span></div>
+        <div class="g-dd-item" onclick="duplicateSelectedItem();hideItemContextMenu()">📄 Duplicate in map <span class="dd-shortcut">Ctrl+D</span></div>
+        <div class="g-dd-item" onclick="deleteSelectedItem();hideItemContextMenu()">🗑️ Delete</div>
+        <div class="g-dd-item" onclick="hideItemContextMenu()">✕ Close</div>
+    </div>
+
+    <!-- Text drag size preview -->
+    <div id="textDragPreview"></div>
+    <!-- Multi-select marquee -->
+    <div id="marqueeSelectRect"></div>
+
+    <!-- ================= MODAL 1: QR CODE GENERATOR ================= -->
+    <div id="qrModal" class="modal-overlay" onclick="if(event.target===this)closeModal('qrModal')">
+        <div class="modal-card qr-modal-card">
+            <div class="modal-header">
+                <h3>📍 QR Code</h3>
+                <button class="tb-btn" onclick="closeModal('qrModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="mapLinkInput" class="qr-input" autocomplete="off"
+                       placeholder="Paste link, text, phone or GPS (10.52, 76.21)"
+                       oninput="qrUpdatePreview()" onkeydown="if(event.key==='Enter')addGoogleMapQRCode()">
+                <div class="qr-preview-row">
+                    <div class="qr-preview-box"><canvas id="qrPreviewCanvas" width="160" height="160"></canvas></div>
+                    <div class="qr-side">
+                        <div class="qr-size-label">Size: <b id="qrSizeVal">120</b> px</div>
+                        <input type="range" id="qrSizeRange" min="50" max="400" value="120" oninput="qrSetSize(this.value)">
+                        <div class="qr-size-btns">
+                            <button type="button" class="g-pill-btn" onclick="qrSetSize(80)">Small</button>
+                            <button type="button" class="g-pill-btn" onclick="qrSetSize(120)">Medium</button>
+                            <button type="button" class="g-pill-btn" onclick="qrSetSize(200)">Large</button>
+                        </div>
+                        <div id="qrHint" class="qr-hint"></div>
+                    </div>
+                </div>
+                <input type="text" id="qrCustomLabel" class="qr-input" value="📍 Scan for Location" placeholder="Label under QR (optional)">
+                <div class="qr-tip">Tip: after inserting, drag the blue corner handles to enlarge or shrink.</div>
+            </div>
+            <div class="modal-footer">
+                <button class="g-pill-btn" onclick="closeModal('qrModal')">Cancel</button>
+                <button class="g-pill-btn primary" onclick="addGoogleMapQRCode()">➕ Insert QR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: SAVED MAPS (IndexedDB) ================= -->
+    <div id="savedMapsOverlay" class="modal-overlay" onclick="if(event.target===this)closeSavedMapsPanel()">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>📁 My Maps (this browser)</h3>
+                <button class="tb-btn" onclick="closeSavedMapsPanel()">✕</button>
+            </div>
+            <div class="modal-body" id="savedMapsList">
+                <div style="text-align:center;color:#80868b;padding:24px;">Loading…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: CLEAR CONFIRM ================= -->
+    <div id="clearConfirmModal" class="modal-overlay" onclick="if(event.target===this)closeModal('clearConfirmModal')">
+        <div class="modal-card" style="max-width:380px;">
+            <div class="modal-header">
+                <h3>🗑️ Clear Entire Sketch?</h3>
+                <button class="tb-btn" onclick="closeModal('clearConfirmModal')">✕</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin:0;font-size:13.5px;">Are you sure you want to clear all drawn roads, lines, and symbols from the canvas?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="g-pill-btn" onclick="closeModal('clearConfirmModal')">Cancel</button>
+                <button class="g-pill-btn danger" onclick="resetSketchState();closeModal('clearConfirmModal')">Yes, Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= HELP / USER GUIDE ================= -->
+    <div id="helpModal" class="modal-overlay" onclick="if(event.target===this)closeModal('helpModal')">
+        <div class="modal-card" style="max-width:560px;max-height:85vh;display:flex;flex-direction:column;">
+            <div class="modal-header">
+                <h3>❓ Help — How to use Location Sketch Studio</h3>
+                <button class="tb-btn" onclick="closeModal('helpModal')">✕</button>
+            </div>
+            <div class="modal-body" style="overflow-y:auto;font-size:13.5px;line-height:1.55;color:#3c4043;">
+                <p style="margin:0 0 12px;padding:10px 12px;background:#e8f0fe;border-radius:8px;font-size:13px;">
+                    <b>Location Sketch Map Studio</b> — village office / survey-style location map വരയ്ക്കാനുള്ള tool.
+                    Menu: <b>File → … → Arrange → Tools → Help</b>
+                </p>
+                <p style="margin:0 0 14px;padding:10px 12px;background:#fef7e0;border-radius:8px;font-size:13px;">
+                    🎬 <b>Video tutorial (English narration)</b><br>
+                    <a href="docs/Location-Map-Studio-Tutorial-EN.mp4" target="_blank" rel="noopener" style="color:#1a73e8;font-weight:600;">
+                      Watch / download tutorial video
+                    </a>
+                    <span style="color:#5f6368;"> — how to draw roads, symbols, text, lock &amp; export</span>
+                </p>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">1. Roads / lines / polygon വരയ്ക്കുക</h4>
+                <ul style="margin:0 0 14px;padding-left:18px;">
+                    <li>Toolbar <b>Line</b> menu → <b>Straight Line</b>, NH, <b>Custom Road (any width)</b>, SH, PWD, Panchayat, Mud, Railway, Polyline, Polygon</li>
+                    <li>Map-ൽ click–drag; multi-point: ഓരോ click-ഉം vertex; <b>double-click</b> അല്ലെങ്കിൽ <b>Enter</b> = finish</li>
+                    <li>Drag ചെയ്താൽ എപ്പോഴും <b>perfect straight line</b> (start→end) — hand shake കൊണ്ട് വളയില്ല; Snap ON/OFF ആയാലും ഇതുതന്നെ. (<b>Scribble</b> മാത്രം freehand)</li>
+                    <li><b>Snap 12px</b> ON → endpoints / vertices-ന്റെ 12 screen-px അടുത്ത് വന്നാൽ magnetic ആയി ഒട്ടും; <b>പച്ച വൃത്തം</b> കാണിക്കും. ഒരു line-ന് മാത്രം snap വേണ്ടെങ്കിൽ <b>Alt</b> / <b>Ctrl</b> അമർത്തിപ്പിടിച്ച് വരയ്ക്കുക (tick മാറ്റേണ്ട) · <b>S</b> = Snap on/off · zoom ചെയ്താൽ അടുത്തടുത്ത് വരയ്ക്കാം</li>
+                    <li><b>Bend</b> ON (<b>B</b> key) → ഓരോ corner point-ലും click; corner സ്വയം round ആകും (valavu). Radius = toolbar-ലെ <b>R</b> box. <b>Hairpin bend</b>: 3 click (V shape) + ചെറിയ R. <b>Double-click</b> / Enter / ✔ Done = finish. വരച്ച road select ചെയ്ത് R മാറ്റിയാൽ വളവ് live ആയി മാറും; right-click → <b>Round bends</b> / <b>Sharp corners</b></li>
+                    <li><b>Center − − −</b> ON → road-ന്റെ രണ്ട് line-ന് നടുവിൽ dashed center line</li>
+                    <li><b>Fill</b> + colour → polygon അടച്ചാൽ അകം നിറയും</li>
+                </ul>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">2. Select, Group, Move, Resize</h4>
+                <ul style="margin:0 0 14px;padding-left:18px;">
+                    <li><b>Select</b> tool → drawing click (Ctrl+click = multi) അല്ലെങ്കിൽ ശൂന്യ ഇടത്ത് drag = marquee</li>
+                    <li><b>⬚ All</b> അല്ലെങ്കിൽ <b>Ctrl+A</b> → എല്ലാം select</li>
+                    <li>Right-click → Group / Ungroup / Move / Delete / Fit to page</li>
+                    <li>Select ആയാൽ <b>നീല box + 8 handles</b> — corner = വലുത്/ചെറുത്; side = ഒരു ദിശ</li>
+                </ul>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">3. 🔒 Drawing Lock</h4>
+                <ul style="margin:0 0 14px;padding-left:18px;">
+                    <li>Drawing കഴിഞ്ഞാൽ toolbar <b>Lock</b> അമർത്തുക</li>
+                    <li>Lock ON: <b>Select / Group / Move / Resize / Delete</b> മാത്രം</li>
+                    <li>പുതിയ draw, eraser, text, node-edit ബ്ലോക്ക്</li>
+                    <li>വീണ്ടും draw വേണമെങ്കിൽ <b>Locked</b> അമർത്തി unlock</li>
+                </ul>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">4. Nodes (vertex edit)</h4>
+                <ul style="margin:0 0 14px;padding-left:18px;">
+                    <li>Right-click → <b>Edit nodes</b> → നീല dot drag; മറ്റ് nodes steady (Lock OFF ആയിരിക്കണം)</li>
+                </ul>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">5. Symbols & Text</h4>
+                <ul style="margin:0 0 14px;padding-left:18px;">
+                    <li>Shapes menu → survey symbols map-ൽ ഇടുക</li>
+                    <li><b>Text (T)</b> → click അല്ലെങ്കിൽ drag = sized text box (Google slides style)</li>
+                    <li>Symbol/text right-click → rotate 90° / 180° / delete</li>
+                </ul>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">6. Save & Export</h4>
+                <ul style="margin:0 0 14px;padding-left:18px;">
+                    <li><b>Save</b> → browser-ൽ IndexedDB; Open → saved list</li>
+                    <li>PDF / PNG — A4 page export</li>
+                    <li>QR — Google Maps link sketch-ൽ ഇടാം</li>
+                    <li>Slide / Official Form → ലൊക്കേഷൻ മാപ്പ് template (വലിയ map area)</li>
+                </ul>
+
+                <h4 style="margin:0 0 6px;color:#1a73e8;">7. Shortcuts</h4>
+                <ul style="margin:0 0 6px;padding-left:18px;">
+                    <li><b>Ctrl+A</b> — select all · <b>Delete</b> — delete selection</li>
+                    <li><b>Ctrl+Z</b> / <b>Ctrl+Y</b> — undo / redo</li>
+                    <li><b>Enter</b> — finish multi-point line · <b>Esc</b> — cancel</li>
+                </ul>
+                <p style="margin:12px 0 0;font-size:12px;color:#80868b;">Muraleedharan P | Location Sketch Map Studio V4.4</p>
+            </div>
+            <div class="modal-footer">
+                <button class="g-pill-btn primary" onclick="closeModal('helpModal')">Got it</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= APPLICATION SCRIPT ================= -->
+    <script src="script.js"></script>
+
+    <!-- Mobile bottom dock (shown in mobile mode) -->
+    <nav id="mobileDock" class="mobile-dock" style="display:none;" aria-label="Mobile tools">
+        <button type="button" class="md-btn" onclick="mobileDockAction('select')" title="Select">👆<span>Select</span></button>
+        <button type="button" class="md-btn" onclick="mobileDockAction('draw')" title="Draw">✏️<span>Draw</span></button>
+        <button type="button" class="md-btn" onclick="mobileDockAction('text')" title="Text">🔤<span>Text</span></button>
+        <button type="button" class="md-btn" onclick="mobileDockAction('symbol')" title="Symbols">📌<span>Symbol</span></button>
+        <button type="button" class="md-btn" onclick="mobileDockAction('undo')" title="Undo">↩️<span>Undo</span></button>
+        <button type="button" class="md-btn" onclick="mobileDockAction('fit')" title="Fit">🔍<span>Fit</span></button>
+        <button type="button" class="md-btn md-primary" onclick="mobileDockAction('pdf')" title="PDF">📥<span>PDF</span></button>
+    </nav>
 
 </body>
 </html>
