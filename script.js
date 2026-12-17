@@ -52,6 +52,8 @@
 
         // Path selection, grouping & move (road / railway as single unit)
         let selectedPathIndices = [];
+        // Native in-app clipboard: keeps map objects editable and preserves their original data/styles.
+        let locationMapInternalClipboard = null;
         // Google Slides-style selection resize
         let isResizingSelection = false;
         let resizeHandleId = null; // nw,n,ne,e,se,s,sw,w
@@ -3031,6 +3033,9 @@
             } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
                 if (inField) return;
                 if (selectedDraggableItem || selectedPathIndices.length || coSelItems.length) { e.preventDefault(); copySelectionForOffice(); }
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+                if (inField) return;
+                if (locationMapInternalClipboard) { e.preventDefault(); pasteInternalMapSelection(); }
             } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
                 if (inField) return;
                 e.preventDefault();
@@ -5265,42 +5270,89 @@
             return textDiv;
         }
 
-        // Cross-application clipboard: selected map content is copied as PNG.
-        // PNG is broadly supported by Microsoft Office and LibreOffice/OpenOffice.
+        // Clipboard has two formats: editable native map data for this app, plus PNG for Office.
+        function captureInternalMapSelection() {
+            const idx = getExpandedSelectedPathIndices ? getExpandedSelectedPathIndices() : selectedPathIndices.slice();
+            const itemEls = [];
+            if (selectedDraggableItem && selectedDraggableItem.isConnected) itemEls.push(selectedDraggableItem);
+            (coSelItems || []).forEach(el => { if (el && el.isConnected && !itemEls.includes(el)) itemEls.push(el); });
+            if (!idx.length && !itemEls.length) return false;
+            locationMapInternalClipboard = {
+                paths: idx.map(i => paths[i]).filter(Boolean).map(p => JSON.parse(JSON.stringify(p))),
+                items: itemEls.map(el => ({ html: el.outerHTML, left: parseFloat(el.style.left) || 0, top: parseFloat(el.style.top) || 0 }))
+            };
+            return true;
+        }
+
+        function prepareClonedMapItem(clone) {
+            clone.classList.remove('selected-item', 'co-selected-item');
+            clone.querySelectorAll('.delete-btn, .rotation-slider').forEach(n => {
+                if (n.classList.contains('rotation-slider') && rotateTabActive) n.style.display = 'block';
+            });
+            makeElementDraggable(clone);
+            clone.querySelectorAll('.editable-label').forEach(span => { span.ondblclick = function() { editLabel(this); }; });
+            clone.querySelectorAll('.draggable-text-style').forEach(td => { td.dataset.boundEdit = ''; bindTextBoxEditing(td); });
+            if (typeof bindItemContextMenu === 'function') bindItemContextMenu(clone);
+            return clone;
+        }
+
+        function pasteInternalMapSelection() {
+            const clip = locationMapInternalClipboard;
+            if (!clip) return false;
+            const offset = 20, newPathIndices = [], newItems = [], groupMap = {};
+            (clip.paths || []).forEach(src => {
+                const clone = JSON.parse(JSON.stringify(src));
+                clone.points = (src.points || []).map(pt => ({...pt, x: pt.x + offset, y: pt.y + offset}));
+                if (src.groupId != null) { if (!groupMap[src.groupId]) groupMap[src.groupId] = nextGroupId++; clone.groupId = groupMap[src.groupId]; }
+                paths.push(clone); newPathIndices.push(paths.length - 1);
+            });
+            (clip.items || []).forEach(data => {
+                const holder = document.createElement('div'); holder.innerHTML = data.html;
+                const clone = holder.firstElementChild; if (!clone) return;
+                clone.style.left = (data.left + offset) + 'px'; clone.style.top = (data.top + offset) + 'px';
+                prepareClonedMapItem(clone); itemContainer.appendChild(clone); newItems.push(clone);
+            });
+            clearPathSelection();
+            selectedPathIndices = newPathIndices;
+            coSelItems = newItems;
+            newItems.forEach(el => el.classList.add('co-selected-item'));
+            selectedDraggableItem = newItems.length === 1 && !newPathIndices.length ? newItems[0] : null;
+            if (newPathIndices.length) { lastActionType = 'draw'; redrawAll(); }
+            if (newItems.length) refreshLayerList();
+            showToast('Pasted editable map objects — original format and styles preserved');
+            return true;
+        }
+
         async function copySelectionForOffice() {
             try {
+                if (!captureInternalMapSelection()) throw new Error('Select a symbol, text, road or drawing first');
                 let source = null;
-                if (selectedDraggableItem && selectedDraggableItem.isConnected) {
+                if (selectedDraggableItem && selectedDraggableItem.isConnected && !selectedPathIndices.length) {
                     if (typeof html2canvas !== 'function') throw new Error('Image renderer unavailable');
                     source = await html2canvas(selectedDraggableItem, {backgroundColor: null, scale: 2, useCORS: true});
-                } else if (selectedPathIndices.length || coSelItems.length) {
+                } else {
                     const b = getSelectionBounds();
-                    if (!b) throw new Error('Select a drawing, symbol or text first');
+                    if (!b) throw new Error('Selection copied for this map; Office image export unavailable for this selection');
                     const pad = 12, sx = Math.max(0, Math.floor(b.x - pad)), sy = Math.max(0, Math.floor(b.y - pad));
                     const sw = Math.min(canvas.width - sx, Math.ceil(b.w + pad * 2));
                     const sh = Math.min(canvas.height - sy, Math.ceil(b.h + pad * 2));
                     if (sw <= 0 || sh <= 0) throw new Error('Selection is outside the map page');
                     source = document.createElement('canvas'); source.width = sw * 2; source.height = sh * 2;
-                    const c = source.getContext('2d'); c.scale(2, 2);
-                    c.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
-                } else throw new Error('Select a symbol, text, road or drawing first');
-                const blob = await new Promise(resolve => source.toBlob(resolve, 'image/png'));
-                if (!blob) throw new Error('Could not create clipboard image');
-                if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
-                    await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
-                    showToast('Copied as PNG — paste into Word, PowerPoint or OpenOffice (Ctrl+V)');
-                } else {
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a'); a.href = url; a.download = 'location-map-selection.png'; a.click();
-                    setTimeout(() => URL.revokeObjectURL(url), 1500);
-                    showToast('Clipboard image access unavailable; PNG downloaded instead');
+                    const c = source.getContext('2d'); c.scale(2, 2); c.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
                 }
-            } catch (err) { showToast(err.message || 'Copy failed. Use HTTPS or localhost and allow clipboard access.'); }
+                const blob = await new Promise(resolve => source.toBlob(resolve, 'image/png'));
+                if (blob && navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+                    await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+                    showToast('Copied: editable in Location Map; image format in MS Office / OpenOffice');
+                } else { showToast('Copied in editable Location Map format. Office image clipboard is unavailable here.'); }
+            } catch (err) { showToast(err.message || 'Copy failed'); }
         }
         window.copySelectionForOffice = copySelectionForOffice;
+        function pasteIntoMap() { if (pasteInternalMapSelection()) return; pasteTextFromClipboard(); }
+        window.pasteIntoMap = pasteIntoMap;
 
         function showClipboardHelp() {
-            alert('Clipboard compatibility settings / help\n\n• Copy (Ctrl+C) exports the selected symbol or drawing as a transparent PNG image.\n• Paste (Ctrl+V) in MS Word, PowerPoint, Excel, LibreOffice or OpenOffice.\n• To paste an image from Office into this map, copy it there and press Ctrl+V on the map page.\n• Browser clipboard image access requires HTTPS or localhost; if blocked, the app downloads a PNG instead.\n• Ctrl+D duplicates editable objects inside this map.');
+            alert('Clipboard compatibility settings / help\n\n• Copy (Ctrl+C) keeps symbols, text and drawings editable when pasted back into Location Map.\n• Paste (Ctrl+V) in MS Word, PowerPoint, Excel, LibreOffice or OpenOffice.\n• To paste an image from Office into this map, copy it there and press Ctrl+V on the map page.\n• Browser clipboard image access requires HTTPS or localhost; if blocked, the app downloads a PNG instead.\n• Ctrl+V inside Location Map pastes native editable objects with their styles; Ctrl+D duplicates them.');
         }
         window.showClipboardHelp = showClipboardHelp;
 
