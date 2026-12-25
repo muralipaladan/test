@@ -73,7 +73,7 @@ a.osm:hover{text-decoration:underline}
 
 <h2>4. Download</h2>
 <div class="row"><select id="fmt" aria-label="Format">
-<option value="geojson">GeoJSON (.json)</option><option value="kml">KML</option><option value="kmz">KMZ</option><option value="shp">Shapefile (.zip)</option></select>
+<option value="qgis">QGIS package, styled like the map (.zip)</option><option value="geojson">GeoJSON (.json)</option><option value="kml">KML</option><option value="kmz">KMZ</option><option value="shp">Shapefile (.zip)</option></select>
 <label><input type="checkbox" id="sep"> One file per layer</label>
 <label><input type="checkbox" id="qml" checked> OSM-style QGIS files (.qml)</label></div>
 <div class="row"><button class="p" id="dl">Download selected</button></div>
@@ -377,43 +377,94 @@ function kml(items,nm){
  items.map(({l,feats})=>'<Style id="s_'+l.id+'"><LineStyle><color>'+kc(l.c,'ff')+'</color><width>2</width></LineStyle><PolyStyle><color>'+kc(l.c,'55')+'</color></PolyStyle><IconStyle><color>'+kc(l.c,'ff')+'</color></IconStyle></Style><Folder><name>'+X(l.n)+'</name>'+
  feats.map(f=>{const p=f.properties;return'<Placemark><name>'+X(p.name||p.class||l.n)+'</name><styleUrl>#s_'+l.id+'</styleUrl><ExtendedData>'+Object.entries(p).filter(([k,v])=>v!=null).map(([k,v])=>'<Data name="'+X(k)+'"><value>'+X(v)+'</value></Data>').join('')+'</ExtendedData>'+kg(f.geometry)+'</Placemark>'}).join('')+'</Folder>').join('')+'</Document></kml>';
 }
-const OS={roads:'#f2b266',paths:'#f08a7a',railway:'#808080',roadnames:'#cccccc',rivers:'#aad3df',water:'#aad3df',waternames:'#4d80b3',places:'#555555',admin:'#8d618b',buildings:'#d9d0c9',landuse:'#e0dfdf',landcover:'#cdebb0',parks:'#c8facc',poi:'#734a08',otherroads:'#808080',aeroway:'#bbbbcc',airports:'#4f46e5',housenumber:'#555555',peaks:'#78350f'};
-const NAT={roads:'line',paths:'line',railway:'line',roadnames:'line',rivers:'line',admin:'line',water:'poly',buildings:'poly',landuse:'poly',landcover:'poly',parks:'poly',waternames:'pt',places:'pt',poi:'pt',otherroads:'line',aeroway:'line',airports:'pt',housenumber:'pt',peaks:'pt'};
-const LB={airports:['#4f46e5',9],peaks:['#78350f',8],places:['#333333',10],roadnames:['#444444',8],waternames:['#4d80b3',8],rivers:['#4d80b3',8]};
+const OS={roads:'#f2b266',paths:'#fa8072',railway:'#808080',roadnames:'#cccccc',rivers:'#aad3df',water:'#aad3df',waternames:'#4d80b3',places:'#555555',admin:'#8d618b',buildings:'#d9d0c9',landuse:'#e0dfdf',landcover:'#cdebb0',parks:'#c8facc',poi:'#734a08',otherroads:'#808080',aeroway:'#bbbbcc',airports:'#4f46e5',housenumber:'#555555',peaks:'#b5651d'};
 // OSM Carto road colours: [fill, casing, width mm]
 const RD={motorway:['#e892a2','#dc2a67',1.6],trunk:['#f9b29c','#c84e2f',1.4],primary:['#fcd6a4','#a06b00',1.3],secondary:['#f7fabf','#707d05',1.2],tertiary:['#ffffff','#8f8f8f',1.0],minor:['#ffffff','#bbbbbb',0.8],service:['#ffffff','#bbbbbb',0.5]};
-const LU={residential:'#e0dfdf',commercial:'#f2dad9',industrial:'#ebdbe8',retail:'#ffd6d1',cemetery:'#aacbaf',school:'#f0f0d8',university:'#f0f0d8',college:'#f0f0d8',kindergarten:'#f0f0d8',hospital:'#ffffe5',quarry:'#c5c3c3'};
-const LC={wood:'#add19e',forest:'#add19e',grass:'#cdebb0',farmland:'#eef0d5',scrub:'#c8d7ab',sand:'#f5e9c6',rock:'#eee5dc',wetland:'#add19e'};
+const LU={residential:'#e0dfdf',commercial:'#f2dad9',industrial:'#ebdbe8',retail:'#ffd6d1',cemetery:'#aacbaf',school:'#f0f0d8',university:'#f0f0d8',college:'#f0f0d8',kindergarten:'#f0f0d8',hospital:'#ffffe5',quarry:'#c5c3c3',pitch:'#aae0cb',playground:'#ccfff1',stadium:'#33cc99',track:'#aae0cb',military:'#f3e3e0',railway:'#ebdbe8',garden:'#cdebb0'};
+const LC={wood:'#add19e',forest:'#add19e',grass:'#cdebb0',farmland:'#eef0d5',scrub:'#c8d7ab',sand:'#f5e9c6',rock:'#eee5dc',wetland:'#add19e',ice:'#ffffff'};
 const rgb=(h,k=1)=>[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*k)).join(',')+',255';
 const O=(k,v)=>'<Option type="QString" name="'+k+'" value="'+v+'"/>';
 const SL=(c,p,o)=>'<layer class="'+c+'" enabled="1" locked="0" pass="'+p+'"><Option type="Map">'+o+'</Option></layer>';
 const ln=(c,w,p=0,d)=>SL('SimpleLine',p,O('line_color',rgb(c))+O('line_width',w)+O('line_width_unit','MM')+O('capstyle','round')+O('joinstyle','round')+(d?O('use_custom_dash','1')+O('customdash',d)+O('customdash_unit','MM'):''));
 const fl=(c,o)=>SL('SimpleFill',0,O('color',rgb(c))+O('style','solid')+O('outline_color',rgb(o||c))+O('outline_width','0.1')+O('outline_width_unit','MM')+O('outline_style','solid'));
-const mk=(c,s)=>SL('SimpleMarker',0,O('color',rgb(c))+O('size',s)+O('size_unit','MM')+O('outline_color','255,255,255,255')+O('outline_width','0.2')+O('outline_width_unit','MM'));
+const mk=(c,s,n)=>SL('SimpleMarker',0,O('name',n||'circle')+O('color',rgb(c))+O('size',s)+O('size_unit','MM')+O('outline_color','255,255,255,255')+O('outline_width','0.2')+O('outline_width_unit','MM'));
+const NO={line:SL('SimpleLine',0,O('line_style','no')+O('line_color','0,0,0,0')+O('line_width','0')),poly:SL('SimpleFill',0,O('style','no')+O('outline_style','no')),pt:SL('SimpleMarker',0,O('color','0,0,0,0')+O('outline_style','no')+O('size','0.1'))};
+const NOSYM=new Set(['roadnames','waternames','housenumber','places']);
 const kin=a=>'"kind" IN ('+a.map(v=>"'"+v+"'").join(',')+')';
+const lv=(a,b)=>'"admin_level" >= '+a+' AND "admin_level" <= '+b;
+// styling rules for one layer and one geometry family: [label, filter, symbol layers]
+function rules(id,t){
+ const E='ELSE',c=OS[id]||'#888888';
+ const by=(m,f,d)=>Object.entries(m).map(([k,v])=>[k,kin([k]),f(v)]).concat([['other',E,d]]);
+ if(id==='roads'&&t==='line')return Object.entries(RD).map(([k,[f,o,w]],i)=>[k,kin([k]),ln(o,w+0.4,0)+ln(f,w,8-i)]).concat([['other',E,ln('#bbbbbb',0.6,1)]]);
+ if(id==='paths'&&t==='line')return[['path',kin(['path']),ln('#fa8072',0.4,0,'2;1.5')],['track',E,ln('#996822',0.5,0,'3;1.5')]];
+ if(id==='railway'&&t==='line')return[['rail',E,ln('#808080',0.6)+ln('#ffffff',0.35,1,'3;3')]];
+ if(id==='admin'&&t==='line')return[['country',lv(0,2),ln('#8d618b',0.8,0,'5;2;1;2')],['state',lv(3,4),ln('#8d618b',0.5,0,'5;2;1;2')],['other',E,ln('#8d618b',0.3,0,'3;2')]];
+ if(id==='otherroads'&&t==='line')return[['ferry',kin(['ferry']),ln('#6699ff',0.5,0,'3;2')],['pier',kin(['pier']),ln('#666666',0.5)],['other',E,ln('#999999',0.5)]];
+ if(id==='rivers'&&t==='line')return[['river',kin(['river']),ln('#aad3df',1.2)],['canal',kin(['canal']),ln('#aad3df',0.9)],['stream',kin(['stream']),ln('#aad3df',0.5)],['other',E,ln('#aad3df',0.4)]];
+ if(id==='aeroway'&&t==='line')return[['runway',kin(['runway']),ln('#bbbbcc',2.4)],['taxiway',E,ln('#bbbbcc',1)]];
+ if(id==='aeroway'&&t==='poly')return[['apron',kin(['apron']),fl('#dadae0')],['other',E,fl('#e9e7e2','#bbbbcc')]];
+ if((id==='roads'||id==='paths'||id==='otherroads')&&t==='poly')return[['area',E,fl('#ededed','#bbbbbb')]];
+ if(id==='landuse'&&t==='poly')return by(LU,f=>fl(f),fl('#e0dfdf'));
+ if(id==='landcover'&&t==='poly')return by(LC,f=>fl(f),fl('#cdebb0'));
+ if(id==='buildings'&&t==='poly')return[['building',E,fl('#d9d0c9','#b8a99b')]];
+ if(id==='parks'&&t==='poly')return[['park',E,fl('#c8facc','#aae0ae')]];
+ if(id==='water'&&t==='poly')return[['water',E,fl('#aad3df')]];
+ if(id==='poi'&&t==='pt')return[['poi',E,mk('#734a08',1.8)]];
+ if(id==='peaks'&&t==='pt')return[['peak',E,mk('#b5651d',2.6,'triangle')]];
+ if(id==='airports'&&t==='pt')return[['airport',E,mk('#4f46e5',2)]];
+ if(NOSYM.has(id))return[['label only',E,NO[t]]];
+ return[['all',E,{line:ln(c,0.5),poly:fl(c),pt:mk(c,2.2)}[t]]];
+}
 function rend(it,t){
- const st=t==='pt'?'marker':t==='poly'?'fill':'line';
+ const st=t==='pt'?'marker':t==='poly'?'fill':'line',one=it.length===1;
  return'<renderer-v2 type="RuleRenderer" forceraster="0" symbollevels="1" enableorderby="0" referencescale="-1"><rules key="{00000000-0000-0000-0000-ffffffffffff}">'+
- it.map((x,i)=>'<rule filter="'+X(x[1])+'" key="{00000000-0000-0000-0000-'+String(i).padStart(12,'0')+'}" symbol="'+i+'" label="'+X(x[0])+'"/>').join('')+'</rules><symbols>'+
+ it.map((x,i)=>'<rule filter="'+(one?'':X(x[1]))+'" key="{00000000-0000-0000-0000-'+String(i).padStart(12,'0')+'}" symbol="'+i+'" label="'+X(x[0])+'"/>').join('')+'</rules><symbols>'+
  it.map((x,i)=>'<symbol type="'+st+'" name="'+i+'" alpha="1" clip_to_extent="1" force_rhr="0">'+x[2]+'</symbol>').join('')+'</symbols></renderer-v2>';
 }
-// id = layer id, t = 'pt' | 'line' | 'poly' (geometry type of the exported file)
+const NAMEX='coalesce(nullif("name_ml",\'\'),"name")';
+const LBL={roadnames:{c:'#444444',s:8},rivers:{c:'#4d80b3',s:8,i:1},waternames:{c:'#4d80b3',s:8,i:1},places:{c:'#333333',s:10,b:1},poi:{c:'#734a08',s:7,z:8000},peaks:{c:'#b5651d',s:8},airports:{c:'#4f46e5',s:8},housenumber:{x:'"housenumber"',c:'#666666',s:7,z:3000}};
+function labeling(id,t){
+ const L=LBL[id];if(!L)return'';
+ const pl=t==='line'?3:t==='poly'?4:0;
+ return'<labeling type="simple"><settings calloutType="simple"><text-style fieldName="'+X(L.x||NAMEX)+'" isExpression="1" fontSize="'+L.s+'" fontSizeUnit="Point" textColor="'+rgb(L.c)+'" textOpacity="1" fontItalic="'+(L.i?1:0)+'" fontWeight="'+(L.b?75:50)+'"><text-buffer bufferDraw="1" bufferSize="0.8" bufferSizeUnits="MM" bufferColor="255,255,255,255" bufferOpacity="1"/></text-style><placement placement="'+pl+'"/>'+(L.z?'<rendering scaleVisibility="1" scaleMin="1" scaleMax="'+L.z+'"/>':'')+'</settings></labeling>';
+}
+// id = layer id, t = 'pt' | 'line' | 'poly' (geometry family of the exported file)
 function qml(id,t){
- const nat=NAT[id]===t,c=OS[id]||'#888888',E='ELSE';
- let it=[['all',E,{line:ln(c,0.5),poly:fl(c),pt:mk(c,2.2)}[t]]];
- if(nat){
-  if(id==='roads')it=Object.entries(RD).map(([k,[f,o,w]],i)=>[k,kin([k]),ln(o,w+0.4,0)+ln(f,w,i+1)]).concat([['other',E,ln('#bbbbbb',0.6)]]);
-  else if(id==='paths')it=[['path',kin(['path']),ln('#fa8072',0.4,0,'2;1.5')],['track',E,ln('#996822',0.5,0,'3;1.5')]];
-  else if(id==='railway')it=[['rail',E,ln('#808080',0.6)+ln('#ffffff',0.35,1,'3;3')]];
-  else if(id==='admin')it=[['boundary',E,ln('#8d618b',0.5,0,'5;2;1;2')]];
-  else if(id==='landuse')it=Object.entries(LU).map(([k,f])=>[k,kin([k]),fl(f)]).concat([['other',E,fl('#e0dfdf')]]);
-  else if(id==='landcover')it=Object.entries(LC).map(([k,f])=>[k,kin([k]),fl(f)]).concat([['other',E,fl('#cdebb0')]]);
-  else if(id==='buildings')it=[['building',E,fl('#d9d0c9','#b8a99b')]];
-  else if(id==='parks')it=[['park',E,fl('#c8facc','#aae0ae')]];
+ const lab=labeling(id,t);
+ return"<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'><qgis version=\"3.28.0\" styleCategories=\"Symbology|Labeling\" labelsEnabled=\""+(lab?1:0)+"\">"+rend(rules(id,t),t)+lab+"</qgis>";
+}
+// ---- QGIS package: one GeoJSON + same-name .qml per layer and geometry, plus a .qgs project in map order ----
+const ORDER=['landcover','landuse','parks','water','aeroway','buildings','rivers','admin','railway','paths','otherroads','roads','roadnames','waternames','housenumber','poi','peaks','airports','places'];
+const fam=t=>/Point/.test(t)?'pt':/Line/.test(t)?'line':/Polygon/.test(t)?'poly':null;
+function qgs(files,nm){
+ const rank=f=>ORDER.indexOf(f.l.id)*10+['poly','line','pt'].indexOf(f.t);
+ const fs=[...files].sort((a,b)=>rank(b)-rank(a));
+ const geo={pt:'Point',line:'Line',poly:'Polygon'};
+ const crs='<spatialrefsys><wkt></wkt><proj4>+proj=longlat +datum=WGS84 +no_defs</proj4><srsid>3452</srsid><srid>4326</srid><authid>EPSG:4326</authid><description>WGS 84</description><projectionacronym>longlat</projectionacronym><ellipsoidacronym>EPSG:7030</ellipsoidacronym><geographicflag>true</geographicflag></spatialrefsys>';
+ const label=f=>X(f.l.n)+' ('+f.t+')';
+ return"<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'><qgis projectname=\""+X(nm)+"\" version=\"3.28.0\"><title>"+X(nm)+"</title><projectCrs>"+crs+"</projectCrs><layer-tree-group><customproperties/>"+
+ fs.map(f=>'<layer-tree-layer id="'+f.base+'" name="'+label(f)+'" source="./'+f.base+'.geojson" providerKey="ogr" checked="Qt::Checked" expanded="0"><customproperties/></layer-tree-layer>').join('')+
+ '</layer-tree-group><projectlayers>'+
+ fs.map(f=>{const q=qml(f.l.id,f.t);const lab=/labelsEnabled="1"/.test(q);
+  return'<maplayer type="vector" geometry="'+geo[f.t]+'" labelsEnabled="'+(lab?1:0)+'"><id>'+f.base+'</id><datasource>./'+f.base+'.geojson</datasource><layername>'+label(f)+'</layername><srs>'+crs+'</srs><provider encoding="UTF-8">ogr</provider>'+q.replace(/^[\s\S]*?<qgis[^>]*>/,'').replace(/<\/qgis>\s*$/,'')+'</maplayer>'}).join('')+
+ '</projectlayers></qgis>';
+}
+async function qgisPack(items,nm){
+ const z=new JSZip(),files=[];
+ for(const{l,feats}of items){
+  const by={pt:[],line:[],poly:[]};
+  feats.forEach(f=>{const t=fam(f.geometry.type);if(t)by[t].push(f)});
+  for(const t of['poly','line','pt'])if(by[t].length){
+   const base=l.id+'_'+t;
+   z.file(base+'.geojson',JSON.stringify({type:'FeatureCollection',features:by[t]}));
+   z.file(base+'.qml',qml(l.id,t));
+   files.push({l,t,base});
+  }
  }
- const L=LB[id],EXPR='coalesce(nullif("name_ml",\'\'),"name")';
- const lab=L&&nat?'<labeling type="simple"><settings calloutType="simple"><text-style fieldName="'+X(EXPR)+'" isExpression="1" fontSize="'+L[1]+'" fontSizeUnit="Point" textColor="'+rgb(L[0])+'" textOpacity="1"><text-buffer bufferDraw="1" bufferSize="0.8" bufferSizeUnits="MM" bufferColor="255,255,255,255" bufferOpacity="1"/></text-style><placement placement="'+(t==='line'?2:0)+'"/></settings></labeling>':'';
- return"<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'><qgis version=\"3.28.0\" styleCategories=\"Symbology|Labeling\">"+rend(it,t)+lab+"</qgis>";
+ z.file(nm+'.qgs',qgs(files,nm));
+ z.file('README.txt','Open '+nm+'.qgs in QGIS: every layer loads in map order with OSM-style colours, road casings and labels.\nIf the project complains, drag the .geojson files into QGIS instead. Each one finds its .qml style (same name) by itself.\nUnzip the folder first and keep all files together.\n');
+ return z.generateAsync({type:'blob',compression:'DEFLATE'});
 }
 function dbfFeats(feats){
  const keys=[],seen=new Set();
@@ -456,10 +507,11 @@ $('dl').onclick=async()=>{
  const sel=picked();if(!sel.length){log('Tick at least one layer first.');return}
  busy=true;$('dl').disabled=true;
  try{
-  const items=sel.map(l=>({l,feats:[...S[l.id].values()]})),fmt=$('fmt').value,sep=$('sep').checked&&fmt!=='shp';
+  const items=sel.map(l=>({l,feats:[...S[l.id].values()]})),fmt=$('fmt').value,sep=$('sep').checked&&fmt!=='shp'&&fmt!=='qgis';
   log('Building '+fmt.toUpperCase()+' file...');await sleep(30);
   const base='osm_'+AREANAME.replace(/\W+/g,'_');
-  if(fmt==='shp')save(await pack('shp',items,base),base+'_shp.zip');
+  if(fmt==='qgis')save(await qgisPack(items,base),base+'_qgis.zip');
+  else if(fmt==='shp')save(await pack('shp',items,base),base+'_shp.zip');
   else if(sep){const z=new JSZip();for(const it of items){
    z.file(it.l.id+'.'+EXT[fmt],await pack(fmt,[it],it.l.n));
    if(fmt==='geojson'&&$('qml').checked){const t=it.feats[0].geometry.type;z.file(it.l.id+'.qml',qml(it.l.id,/Point/.test(t)?'pt':/Polygon/.test(t)?'poly':'line'))}
