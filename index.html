@@ -16,12 +16,7 @@ html,body{overflow:hidden}
 #app.hide #tog{left:10px}
 #drawbar{position:absolute;z-index:6;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:6px;box-shadow:0 2px 8px #0003}
 #dcount{font-size:12px;color:var(--mut);min-width:44px;text-align:center}
-input[type=text],input[type=password]{font:inherit;padding:7px 9px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0}
-input[type=range]{vertical-align:middle}
-#toast{position:absolute;z-index:8;top:10px;left:50%;transform:translateX(-50%);max-width:min(92%,520px);background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 2px 12px #0006;font-size:13px;line-height:1.4}
-#toast.ok{background:#14532d}
-@media(max-width:760px){#toast{top:56px}}
-@media(pointer:coarse){button,select,input[type=text],input[type=password]{min-height:42px}.lay{padding:10px 6px}input[type=checkbox]{width:20px;height:20px}}
+@media(pointer:coarse){button,select{min-height:42px}.lay{padding:10px 6px}input[type=checkbox]{width:20px;height:20px}}
 h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 6px}
 .sub{color:var(--mut);font-size:12px}
 button,select{font:inherit;padding:7px 11px;border:1px solid var(--ln);border-radius:6px;background:var(--pn);color:var(--fg);cursor:pointer}
@@ -55,12 +50,6 @@ a.osm:hover{text-decoration:underline}
 <div class="sub">Works on the map you see. Layers are read from the map's own data in your browser, with no Overpass server.
 <a class="osm" id="osmlink" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open in OpenStreetMap ↗</a></div>
 
-<h2>Base map</h2>
-<div class="row"><select id="base" aria-label="Base map"><option value="osm">OpenStreetMap Standard</option><option value="roadmap">Google Roadmap</option><option value="satellite">Google Satellite</option><option value="hybrid">Google Hybrid</option></select></div>
-<div class="row"><input id="gkey" type="password" placeholder="Google API key (for Google map and places)" autocomplete="off" style="flex:1"></div>
-<div class="row"><label>Google layer opacity <input type="range" id="gop" min="0" max="100" value="100"></label></div>
-<div class="hint">Needs a Google Cloud key with “Map Tiles API” and “Places API (New)” enabled. Billing applies to your Google account. Restrict the key to your site address (HTTP referrer). The key is kept only in this browser.</div>
-
 <h2>1. Area (optional)</h2>
 <label class="drop" id="drop">Drop a KML, KMZ, GeoJSON or zipped Shapefile boundary here, or tap to choose
 <input id="file" type="file" accept=".kml,.kmz,.json,.geojson,.zip" hidden></label>
@@ -77,12 +66,6 @@ a.osm:hover{text-decoration:underline}
 <div class="row"><label><input type="checkbox" id="auto" checked> Auto-collect while I pan</label></div>
 <div class="row"><button id="now">Collect this view</button><button class="p" id="scan" disabled>Scan whole boundary</button><button id="stop" hidden>Stop</button><button id="reset">Reset</button></div>
 
-<h2>Google place names (optional)</h2>
-<div class="sub">Searches Google Places for the words below (comma separated). Results appear as the layer “Google place names” in the list below.</div>
-<div class="row"><input id="gq" type="text" placeholder="e.g. school, temple, shop" value="school, temple, shop" style="flex:1"></div>
-<div class="row"><button id="gview">Search this view</button><button id="gscan">Search whole boundary</button></div>
-<div class="hint">Each search is billed by Google. Each search returns at most 60 places. Google’s terms limit storing and exporting Places data, so check that your use is allowed.</div>
-
 <h2>3. Layers found</h2>
 <div class="sub">Tick any combination of layers to download. You can select multiple.</div>
 <div id="layers"></div>
@@ -95,10 +78,9 @@ a.osm:hover{text-decoration:underline}
 <label><input type="checkbox" id="qml" checked> OSM-style QGIS files (.qml)</label></div>
 <div class="row"><button class="p" id="dl">Download selected</button></div>
 <div id="log" role="status"></div>
-<div class="sub" style="margin-top:14px">Base maps: OpenStreetMap Standard and Google Maps (official Map Tiles API, your own key). Map data © <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Layer data is read from OpenFreeMap / OpenMapTiles vector tiles, so lines and polygons are cut at tile edges and attributes follow the OpenMapTiles schema. A boundary keeps every feature that has at least one vertex inside it.</div>
+<div class="sub" style="margin-top:14px">Base map: OpenStreetMap Standard. Map data © <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Layer data is read from OpenFreeMap / OpenMapTiles vector tiles, so lines and polygons are cut at tile edges and attributes follow the OpenMapTiles schema. A boundary keeps every feature that has at least one vertex inside it.</div>
 </div><div id="map"></div>
 <button id="tog" type="button" aria-expanded="true">Hide panel</button>
-<div id="toast" role="alert" hidden></div>
 <div id="drawbar" hidden><button id="dundo" type="button">Undo</button><span id="dcount">0 pts</span><button class="p" id="dfin" type="button">Finish</button><button id="dcancel" type="button">Cancel</button></div>
 </div>
 
@@ -129,7 +111,11 @@ const D=[
 {id:'landcover',n:'Land cover (wood, grass, farmland)',sl:'landcover',c:'#15803d'},
 {id:'parks',n:'Parks and reserves',sl:'park',c:'#16a34a'},
 {id:'poi',n:'Points of interest',sl:'poi',c:'#0891b2'},
-{id:'gplaces',n:'Google place names',sl:null,c:'#ea4335'}
+{id:'otherroads',n:'Other transport (ferry, pier, bridge, etc.)',sl:'transportation',c:'#64748b',t:p=>!/^(motorway|trunk|primary|secondary|tertiary|minor|service|busway|raceway|path|track|rail|transit)$/.test(p.class)},
+{id:'aeroway',n:'Airport runways and areas',sl:'aeroway',c:'#6366f1'},
+{id:'airports',n:'Airport names',sl:'aerodrome_label',c:'#4f46e5'},
+{id:'housenumber',n:'House numbers',sl:'housenumber',c:'#92400e'},
+{id:'peaks',n:'Mountain peaks',sl:'mountain_peak',c:'#78350f'}
 ];
 const SLS=[...new Set(D.filter(d=>d.sl).map(d=>d.sl))];
 const S={};D.forEach(d=>S[d.id]=new Map());
@@ -331,7 +317,7 @@ function collect(){
   const p=f.properties;if(d.t&&!d.t(p))continue;
   const g=f.geometry;if(!g||!g.coordinates||!inB(g))continue;
   const k=key(d,p,g);if(S[d.id].has(k))continue;
-  S[d.id].set(k,{type:'Feature',properties:{...p,name:p.name||'',name_ml:p['name:ml']||'',kind:p.class||'',layer_name:d.n},geometry:g});added++;
+  S[d.id].set(k,{type:'Feature',properties:{...p,...(f.id!=null?{fid:f.id}:{}),name:p.name||'',name_ml:p['name:ml']||'',kind:p.class||'',layer_name:d.n},geometry:g});added++;
  }
  if(added){refreshUI();showSel()}
  return added;
@@ -372,106 +358,6 @@ async function scanAll(){
 }
 $('scan').onclick=scanAll;$('stop').onclick=()=>cancel=true;
 
-/* ---------- Google base map (official Map Tiles API) ---------- */
-const GSESS={};
-const gkey=()=>$('gkey').value.trim();
-try{$('gkey').value=localStorage.getItem('gkey')||''}catch(e){}
-$('gkey').onchange=()=>{try{localStorage.setItem('gkey',gkey())}catch(e){}if($('base').value!=='osm')setBase($('base').value)};
-async function gSession(type){
- const key=gkey();if(!key)throw new Error('Enter your Google API key first.');
- const ck=type+key;if(GSESS[ck])return GSESS[ck];
- const body={mapType:type==='roadmap'?'roadmap':'satellite',language:'en-US',region:'IN'};
- if(type==='hybrid')body.layerTypes=['layerRoadmap'];
- const r=await fetch('https://tile.googleapis.com/v1/createSession?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
- const j=await r.json();
- if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
- return GSESS[ck]=j.session;
-}
-let toastT;
-function toast(msg,ok){
- const t=$('toast');t.textContent=msg;t.className=ok?'ok':'';t.hidden=false;
- clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ok?3000:12000);
-}
-let gErrShown=false;
-map.on('error',e=>{
- if(e&&e.sourceId==='gbase'&&!gErrShown){
-  gErrShown=true;
-  const m=(e.error&&e.error.message)||'tile request failed';
-  toast('Google tiles did not load ('+m+'). Check that “Map Tiles API” is enabled for this key, billing is on, and the key’s referrer restriction allows this site.');
-  log('Google tiles error: '+m);
- }
-});
-async function setBase(v){
- if(!ready){toast('Map is still loading, try again in a moment.');$('base').value='osm';return}
- if(map.getLayer('gbase'))map.removeLayer('gbase');
- if(map.getSource('gbase'))map.removeSource('gbase');
- gErrShown=false;
- if(v==='osm'){log('Base map: OpenStreetMap Standard.');return}
- if(!gkey()){$('base').value='osm';toast('Paste your Google API key in the box first, then choose the Google map again.');$('gkey').focus();return}
- try{
-  log('Starting Google map...');
-  const s=await gSession(v);
-  map.addSource('gbase',{type:'raster',tiles:['https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session='+s+'&key='+encodeURIComponent(gkey())],tileSize:256,maxzoom:22,attribution:'Map data © Google'});
-  map.addLayer({id:'gbase',type:'raster',source:'gbase',paint:{'raster-opacity':$('gop').value/100}},'h_'+SLS[0]);
-  log('Base map: Google '+v+'.');toast('Google '+v+' map added.',true);
- }catch(e){
-  $('base').value='osm';
-  toast('Google map failed: '+e.message+'. Check the key, that “Map Tiles API” is enabled, billing is on, and the key allows this site address.');
-  log('Google map failed: '+e.message);
- }
-}
-$('base').onchange=()=>setBase($('base').value);
-$('gop').oninput=()=>{if(map.getLayer('gbase'))map.setPaintProperty('gbase','raster-opacity',$('gop').value/100)};
-
-/* ---------- Google place names (Places API New, Text Search) ---------- */
-const GPL=D.find(d=>d.id==='gplaces');
-async function gText(q,rc,tok){
- const body={textQuery:q,pageSize:20,locationRestriction:{rectangle:{low:{latitude:rc[1],longitude:rc[0]},high:{latitude:rc[3],longitude:rc[2]}}}};
- if(tok)body.pageToken=tok;
- const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':gkey(),'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,nextPageToken'},body:JSON.stringify(body)});
- const j=await r.json();
- if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
- return j;
-}
-async function gRun(rects){
- if(busy)return;
- if(!gkey()){log('Enter your Google API key first.');return}
- const qs=$('gq').value.split(',').map(s=>s.trim()).filter(Boolean);
- if(!qs.length){log('Type what to search, for example: school, temple.');return}
- busy=true;cancel=false;$('stop').hidden=false;
- let added=0,calls=0,err='';
- try{
-  outer:for(const rc of rects)for(const q of qs){
-   let tok;
-   for(let pg=0;pg<3;pg++){
-    if(cancel)break outer;
-    const j=await gText(q,rc,tok);calls++;
-    for(const p of j.places||[]){
-     if(!p.location||S.gplaces.has(p.id))continue;
-     const g={type:'Point',coordinates:[p.location.longitude,p.location.latitude]};
-     if(!inB(g))continue;
-     S.gplaces.set(p.id,{type:'Feature',properties:{name:(p.displayName&&p.displayName.text)||'',name_ml:'',class:p.primaryType||'',subclass:p.formattedAddress||'',layer_name:GPL.n,place_id:p.id},geometry:g});added++;
-    }
-    log('Google search: '+calls+' requests, '+added+' places...');
-    tok=j.nextPageToken;if(!tok)break;
-    await sleep(150);
-   }
-  }
- }catch(e){err='Google search failed: '+e.message+'. ';toast(err+'Check that “Places API (New)” is enabled for this key.')}
- busy=false;$('stop').hidden=true;
- refreshUI();if(S.gplaces.size)$('c_gplaces').checked=true;showSel();
- log(err+'Google: '+added+' new places ('+calls+' requests).');
-}
-$('gview').onclick=()=>{const b=map.getBounds();gRun([[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()]])};
-$('gscan').onclick=()=>{
- if(!POLY.length){log('Load or draw a boundary first.');return}
- const bb=bbox(),st=0.02,cells=[];
- for(let y=bb[1];y<bb[3];y+=st)for(let x=bb[0];x<bb[2];x+=st)if(hit(x+st/2,y+st/2,st,st))cells.push([x,y,x+st,y+st]);
- const n=$('gq').value.split(',').filter(s=>s.trim()).length;
- if(cells.length*n>150&&!confirm('This needs up to '+(cells.length*n*3)+' billed Google requests. Continue?'))return;
- gRun(cells);
-};
-
 /* ---------- exporters ---------- */
 const X=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
 const cs=a=>a.map(p=>p[0]+','+p[1]+',0').join(' ');
@@ -491,9 +377,9 @@ function kml(items,nm){
  items.map(({l,feats})=>'<Style id="s_'+l.id+'"><LineStyle><color>'+kc(l.c,'ff')+'</color><width>2</width></LineStyle><PolyStyle><color>'+kc(l.c,'55')+'</color></PolyStyle><IconStyle><color>'+kc(l.c,'ff')+'</color></IconStyle></Style><Folder><name>'+X(l.n)+'</name>'+
  feats.map(f=>{const p=f.properties;return'<Placemark><name>'+X(p.name||p.class||l.n)+'</name><styleUrl>#s_'+l.id+'</styleUrl><ExtendedData>'+Object.entries(p).filter(([k,v])=>v!=null).map(([k,v])=>'<Data name="'+X(k)+'"><value>'+X(v)+'</value></Data>').join('')+'</ExtendedData>'+kg(f.geometry)+'</Placemark>'}).join('')+'</Folder>').join('')+'</Document></kml>';
 }
-const OS={roads:'#f2b266',paths:'#f08a7a',railway:'#808080',roadnames:'#cccccc',rivers:'#aad3df',water:'#aad3df',waternames:'#4d80b3',places:'#555555',admin:'#8d618b',buildings:'#d9d0c9',landuse:'#e0dfdf',landcover:'#cdebb0',parks:'#c8facc',poi:'#734a08',gplaces:'#ea4335'};
-const NAT={roads:'line',paths:'line',railway:'line',roadnames:'line',rivers:'line',admin:'line',water:'poly',buildings:'poly',landuse:'poly',landcover:'poly',parks:'poly',waternames:'pt',places:'pt',poi:'pt',gplaces:'pt'};
-const LB={gplaces:['#333333',10],places:['#333333',10],roadnames:['#444444',8],waternames:['#4d80b3',8],rivers:['#4d80b3',8]};
+const OS={roads:'#f2b266',paths:'#f08a7a',railway:'#808080',roadnames:'#cccccc',rivers:'#aad3df',water:'#aad3df',waternames:'#4d80b3',places:'#555555',admin:'#8d618b',buildings:'#d9d0c9',landuse:'#e0dfdf',landcover:'#cdebb0',parks:'#c8facc',poi:'#734a08',otherroads:'#808080',aeroway:'#bbbbcc',airports:'#4f46e5',housenumber:'#555555',peaks:'#78350f'};
+const NAT={roads:'line',paths:'line',railway:'line',roadnames:'line',rivers:'line',admin:'line',water:'poly',buildings:'poly',landuse:'poly',landcover:'poly',parks:'poly',waternames:'pt',places:'pt',poi:'pt',otherroads:'line',aeroway:'line',airports:'pt',housenumber:'pt',peaks:'pt'};
+const LB={airports:['#4f46e5',9],peaks:['#78350f',8],places:['#333333',10],roadnames:['#444444',8],waternames:['#4d80b3',8],rivers:['#4d80b3',8]};
 // OSM Carto road colours: [fill, casing, width mm]
 const RD={motorway:['#e892a2','#dc2a67',1.6],trunk:['#f9b29c','#c84e2f',1.4],primary:['#fcd6a4','#a06b00',1.3],secondary:['#f7fabf','#707d05',1.2],tertiary:['#ffffff','#8f8f8f',1.0],minor:['#ffffff','#bbbbbb',0.8],service:['#ffffff','#bbbbbb',0.5]};
 const LU={residential:'#e0dfdf',commercial:'#f2dad9',industrial:'#ebdbe8',retail:'#ffd6d1',cemetery:'#aacbaf',school:'#f0f0d8',university:'#f0f0d8',college:'#f0f0d8',kindergarten:'#f0f0d8',hospital:'#ffffe5',quarry:'#c5c3c3'};
@@ -529,11 +415,22 @@ function qml(id,t){
  const lab=L&&nat?'<labeling type="simple"><settings calloutType="simple"><text-style fieldName="'+X(EXPR)+'" isExpression="1" fontSize="'+L[1]+'" fontSizeUnit="Point" textColor="'+rgb(L[0])+'" textOpacity="1"><text-buffer bufferDraw="1" bufferSize="0.8" bufferSizeUnits="MM" bufferColor="255,255,255,255" bufferOpacity="1"/></text-style><placement placement="'+(t==='line'?2:0)+'"/></settings></labeling>':'';
  return"<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'><qgis version=\"3.28.0\" styleCategories=\"Symbology|Labeling\">"+rend(it,t)+lab+"</qgis>";
 }
-const slim=p=>({layer_name:p.layer_name,name:p.name||'',name_ml:p['name:ml']||'',kind:p.class||'',sub:p.subclass||''});
+function dbfFeats(feats){
+ const keys=[],seen=new Set();
+ feats.forEach(f=>Object.keys(f.properties).forEach(k=>{if(!seen.has(k)){seen.add(k);keys.push(k)}}));
+ const map={},used=new Set();
+ keys.forEach(k=>{const b=k.replace(/[^A-Za-z0-9_]/g,'_').slice(0,10)||'f';let n=b,i=1;
+  while(used.has(n.toLowerCase())){const t=String(i++);n=b.slice(0,10-t.length)+t}
+  used.add(n.toLowerCase());map[k]=n});
+ const out=feats.map(f=>{const o={};keys.forEach(k=>{let v=f.properties[k];v=v==null?'':typeof v==='object'?JSON.stringify(v):String(v);o[map[k]]=v.slice(0,250)});return{type:'Feature',geometry:f.geometry,properties:o}});
+ return{out,map};
+}
 async function shpPack(items){
  const out=new JSZip();
  for(const{l,feats}of items){
-  const fc={type:'FeatureCollection',features:feats.map(f=>({type:'Feature',geometry:f.geometry,properties:slim(f.properties)}))};
+  const d=dbfFeats(feats);
+  out.file(l.id+'_fields.txt','Shapefile field name = original attribute name\n'+Object.entries(d.map).map(([k,v])=>v+' = '+k).join('\n'));
+  const fc={type:'FeatureCollection',features:d.out};
   const r=await shpwrite.zip(fc,{folder:l.id,outputType:'blob',types:{point:l.id+'_pt',polygon:l.id+'_poly',line:l.id+'_line'}});
   const inner=typeof r==='string'?await JSZip.loadAsync(r,{base64:true}):await JSZip.loadAsync(r);
   for(const[name,en]of Object.entries(inner.files)){
