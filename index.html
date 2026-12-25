@@ -18,6 +18,9 @@ html,body{overflow:hidden}
 #dcount{font-size:12px;color:var(--mut);min-width:44px;text-align:center}
 input[type=text],input[type=password]{font:inherit;padding:7px 9px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0}
 input[type=range]{vertical-align:middle}
+#toast{position:absolute;z-index:8;top:10px;left:50%;transform:translateX(-50%);max-width:min(92%,520px);background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 2px 12px #0006;font-size:13px;line-height:1.4}
+#toast.ok{background:#14532d}
+@media(max-width:760px){#toast{top:56px}}
 @media(pointer:coarse){button,select,input[type=text],input[type=password]{min-height:42px}.lay{padding:10px 6px}input[type=checkbox]{width:20px;height:20px}}
 h1{font-size:18px;margin:0 0 2px}h2{font-size:14px;margin:18px 0 6px}
 .sub{color:var(--mut);font-size:12px}
@@ -95,6 +98,7 @@ a.osm:hover{text-decoration:underline}
 <div class="sub" style="margin-top:14px">Base maps: OpenStreetMap Standard and Google Maps (official Map Tiles API, your own key). Map data © <a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL). Layer data is read from OpenFreeMap / OpenMapTiles vector tiles, so lines and polygons are cut at tile edges and attributes follow the OpenMapTiles schema. A boundary keeps every feature that has at least one vertex inside it.</div>
 </div><div id="map"></div>
 <button id="tog" type="button" aria-expanded="true">Hide panel</button>
+<div id="toast" role="alert" hidden></div>
 <div id="drawbar" hidden><button id="dundo" type="button">Undo</button><span id="dcount">0 pts</span><button class="p" id="dfin" type="button">Finish</button><button id="dcancel" type="button">Cancel</button></div>
 </div>
 
@@ -372,7 +376,7 @@ $('scan').onclick=scanAll;$('stop').onclick=()=>cancel=true;
 const GSESS={};
 const gkey=()=>$('gkey').value.trim();
 try{$('gkey').value=localStorage.getItem('gkey')||''}catch(e){}
-$('gkey').onchange=()=>{try{localStorage.setItem('gkey',gkey())}catch(e){}};
+$('gkey').onchange=()=>{try{localStorage.setItem('gkey',gkey())}catch(e){}if($('base').value!=='osm')setBase($('base').value)};
 async function gSession(type){
  const key=gkey();if(!key)throw new Error('Enter your Google API key first.');
  const ck=type+key;if(GSESS[ck])return GSESS[ck];
@@ -383,18 +387,38 @@ async function gSession(type){
  if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
  return GSESS[ck]=j.session;
 }
+let toastT;
+function toast(msg,ok){
+ const t=$('toast');t.textContent=msg;t.className=ok?'ok':'';t.hidden=false;
+ clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ok?3000:12000);
+}
+let gErrShown=false;
+map.on('error',e=>{
+ if(e&&e.sourceId==='gbase'&&!gErrShown){
+  gErrShown=true;
+  const m=(e.error&&e.error.message)||'tile request failed';
+  toast('Google tiles did not load ('+m+'). Check that “Map Tiles API” is enabled for this key, billing is on, and the key’s referrer restriction allows this site.');
+  log('Google tiles error: '+m);
+ }
+});
 async function setBase(v){
- if(!ready)return;
+ if(!ready){toast('Map is still loading, try again in a moment.');$('base').value='osm';return}
  if(map.getLayer('gbase'))map.removeLayer('gbase');
  if(map.getSource('gbase'))map.removeSource('gbase');
+ gErrShown=false;
  if(v==='osm'){log('Base map: OpenStreetMap Standard.');return}
+ if(!gkey()){$('base').value='osm';toast('Paste your Google API key in the box first, then choose the Google map again.');$('gkey').focus();return}
  try{
   log('Starting Google map...');
   const s=await gSession(v);
   map.addSource('gbase',{type:'raster',tiles:['https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session='+s+'&key='+encodeURIComponent(gkey())],tileSize:256,maxzoom:22,attribution:'Map data © Google'});
   map.addLayer({id:'gbase',type:'raster',source:'gbase',paint:{'raster-opacity':$('gop').value/100}},'h_'+SLS[0]);
-  log('Base map: Google '+v+'.');
- }catch(e){$('base').value='osm';log('Google map failed: '+e.message)}
+  log('Base map: Google '+v+'.');toast('Google '+v+' map added.',true);
+ }catch(e){
+  $('base').value='osm';
+  toast('Google map failed: '+e.message+'. Check the key, that “Map Tiles API” is enabled, billing is on, and the key allows this site address.');
+  log('Google map failed: '+e.message);
+ }
 }
 $('base').onchange=()=>setBase($('base').value);
 $('gop').oninput=()=>{if(map.getLayer('gbase'))map.setPaintProperty('gbase','raster-opacity',$('gop').value/100)};
@@ -433,7 +457,7 @@ async function gRun(rects){
     await sleep(150);
    }
   }
- }catch(e){err='Google search failed: '+e.message+'. '}
+ }catch(e){err='Google search failed: '+e.message+'. ';toast(err+'Check that “Places API (New)” is enabled for this key.')}
  busy=false;$('stop').hidden=true;
  refreshUI();if(S.gplaces.size)$('c_gplaces').checked=true;showSel();
  log(err+'Google: '+added+' new places ('+calls+' requests).');
