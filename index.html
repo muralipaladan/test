@@ -106,7 +106,7 @@
       <li><b>📍</b> My location</li>
     </ul>
     <p style="margin-top:10px;font-size:12px;color:#6b7280;">
-      • Survey numbers (SNo) zoom 14+ ൽ കാണാം<br>
+      • Survey numbers = Parcel_num (zoom 14+)<br>
       • True vector → high zoom-ൽ sharp<br>
       • Same source as villageoffice · max zoom 22
     </p>
@@ -199,23 +199,21 @@
         },
         minzoom: 10
       });
-      // Survey number labels – SNo preferred, else Parcel_num
+      // Survey number = Parcel_num (e.g. 12/1, 202/3). SNo is village-level id (same for many parcels).
       map.addLayer({
         id: 'cadastral-label',
         type: 'symbol',
         source: 'cadastral',
         'source-layer': sourceLayer,
         minzoom: 14,
+        filter: [
+          'all',
+          ['has', 'Parcel_num'],
+          ['!=', ['get', 'Parcel_num'], ''],
+          ['!=', ['get', 'Parcel_num'], ' ']
+        ],
         layout: {
-          'text-field': [
-            'coalesce',
-            ['to-string', ['get', 'SNo']],
-            ['to-string', ['get', 'Parcel_num']],
-            ['to-string', ['get', 'parcel_num']],
-            ['to-string', ['get', 'SY_NO']],
-            ['to-string', ['get', 'survey_no']],
-            ''
-          ],
+          'text-field': ['to-string', ['get', 'Parcel_num']],
           'text-size': [
             'interpolate', ['linear'], ['zoom'],
             14, 9,
