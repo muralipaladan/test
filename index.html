@@ -1,127 +1,439 @@
 <!DOCTYPE html>
-<html lang="ml"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Timeline Video 2026</title>
-<style>
-body{font-family:sans-serif;margin:0;padding:12px;background:#f1f3f4;color:#202124}
-label{display:block;margin:10px 0 4px;font-size:14px}
-input,select,button{font-size:16px;padding:8px;width:100%;box-sizing:border-box}
-button{margin-top:10px;background:#1a73e8;color:#fff;border:0;border-radius:8px}
-button:disabled{background:#9aa0a6}
-canvas{width:100%;max-height:75vh;object-fit:contain;margin-top:12px;background:#e8eaed}
-a{display:block;margin:10px 0;font-size:18px}
-</style></head><body>
-<h3>Timeline Video 2026</h3>
-<label>Timeline.json ഫയൽ</label><input type="file" id="file" accept=".json,application/json">
-<label>ഒരു ദിവസത്തെ കുറഞ്ഞ ദൂരം (km)</label><input type="number" id="min" value="10">
-<label>ഒരു ദിവസത്തിന് എത്ര സെക്കൻഡ്</label><input type="number" id="sec" value="3" step="0.5" min="1">
-<label>വീഡിയോ ആകൃതി</label><select id="shape"><option value="720x1280">Portrait (ഫോൺ)</option><option value="1280x720">Landscape</option></select>
-<label>Base map</label><select id="base"><option value="carto">Standard (CARTO Voyager)</option><option value="osm">OpenStreetMap</option></select>
-<div id="info"></div>
-<button id="go" disabled>വീഡിയോ ഉണ്ടാക്കുക</button>
-<div id="dl"></div>
-<canvas id="c" width="720" height="1280"></canvas>
-<script>
-const $=id=>document.getElementById(id), cv=$('c'), ctx=cv.getContext('2d');
-let data=null, days=[];
-const ll=s=>{if(!s)return null;if(typeof s==='object'){if(s.latLng)return ll(s.latLng);
- const a=s.latitudeE7??s.latE7,o=s.longitudeE7??s.lngE7;return a==null?null:[a/1e7,o/1e7];}
- const m=String(s).replace('geo:','').match(/-?\d+(\.\d+)?/g);return m?[+m[0],+m[1]]:null;};
-const istDay=t=>new Date(t+19800000).toISOString().slice(0,10);
-const km=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(x));};
-function parse(j){
- const M={};
- const day=t=>{const k=istDay(t);return M[k]||(M[k]={date:k,pts:[],d:0});};
- const add=(t,p)=>{t=+new Date(t);if(p&&!isNaN(t))day(t).pts.push([t,p[0],p[1]]);};
- const act=(s,e,a,b,m)=>{if(isNaN(+new Date(s)))return;add(s,a);add(e,b);day(+new Date(s)).d+=(+m||0)/1000;};
- for(const g of (Array.isArray(j)?j:j.semanticSegments||[])){
-  if(g.activity)act(g.startTime,g.endTime,ll(g.activity.start),ll(g.activity.end),g.activity.distanceMeters);
-  for(const p of g.timelinePath||[])add(p.time||+new Date(g.startTime)+(+p.durationMinutesOffsetFromStartTime||0)*60000,ll(p.point));
- }
- for(const o of j.timelineObjects||[]){const a=o.activitySegment;if(!a)continue;
-  const s=a.duration.startTimestamp,e=a.duration.endTimestamp;act(s,e,ll(a.startLocation),ll(a.endLocation),a.distance);
-  const w=a.simplifiedRawPath?.points||[];for(const p of w)add(p.timestamp,ll(p));}
- return Object.values(M).map(x=>{x.pts.sort((a,b)=>a[0]-b[0]);
-  if(!x.d)for(let i=1;i<x.pts.length;i++)x.d+=km(x.pts[i-1].slice(1),x.pts[i].slice(1));
-  return x;}).sort((a,b)=>a.date.localeCompare(b.date));
-}
-function select(){
- if(!data)return;
- const min=+$('min').value;
- days=data.filter(x=>x.date.startsWith('2026')&&x.d>=min&&x.pts.length>1);
- const tot=days.reduce((s,x)=>s+x.d,0),sec=Math.round(days.length*+$('sec').value);
- $('info').innerHTML=days.length?`<p><b>${days.length}</b> ദിവസം, ${tot.toFixed(0)} km. വീഡിയോ ഏകദേശം ${Math.floor(sec/60)} മി ${sec%60} സെ.</p>`:'<p>2026-ൽ ഈ ദൂരത്തിന് മുകളിലുള്ള ദിവസങ്ങൾ ഈ ഫയലിൽ കണ്ടില്ല.</p>';
- $('go').disabled=!days.length;
-}
-$('file').onchange=async e=>{try{data=parse(JSON.parse(await e.target.files[0].text()));select();}
- catch(err){data=null;$('go').disabled=true;$('info').textContent='ഫയൽ വായിക്കാൻ കഴിഞ്ഞില്ല: '+err.message;}};
-$('min').oninput=$('sec').oninput=select;
-const merc=(lat,lon,z)=>{const n=512*2**z,s=Math.sin(lat*Math.PI/180);return[(lon+180)/360*n,(0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];};
-const cache={};let failed=0,loaded=0;
-function tile(z,x,y){
- const osm=$('base').value==='osm';
- const u=osm?`https://tile.openstreetmap.org/${z}/${x}/${y}.png`:`https://a.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}@2x.png`;
- return cache[u]||(cache[u]=new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';
-  const t=setTimeout(()=>{failed++;delete cache[u];r(null)},8000);
-  i.onload=()=>{clearTimeout(t);loaded++;r(i)};i.onerror=()=>{clearTimeout(t);failed++;delete cache[u];r(null)};i.src=u;}));
-}
-async function view(day){
- const W=cv.width,H=cv.height;let z=15,x0,x1,y0,y1;
- for(;z>2;z--){const P=day.pts.map(p=>merc(p[1],p[2],z)),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);
-  x0=Math.min(...X);x1=Math.max(...X);y0=Math.min(...Y);y1=Math.max(...Y);
-  if(x1-x0<W*0.8&&y1-y0<H*0.65)break;}
- const ox=(x0+x1)/2-W/2,oy=(y0+y1)/2-H/2,bg=document.createElement('canvas');bg.width=W;bg.height=H;
- const b=bg.getContext('2d');b.fillStyle='#e8eaed';b.fillRect(0,0,W,H);
- const jobs=[],n=2**z;
- for(let tx=Math.floor(ox/512);tx<=Math.floor((ox+W)/512);tx++)for(let ty=Math.floor(oy/512);ty<=Math.floor((oy+H)/512);ty++){
-  if(ty<0||ty>=n)continue;
-  jobs.push(tile(z,((tx%n)+n)%n,ty).then(i=>{if(i)b.drawImage(i,tx*512-ox,ty*512-oy,512,512)}));}
- await Promise.all(jobs);
- return{bg,pts:day.pts.map(p=>{const m=merc(p[1],p[2],z);return[m[0]-ox,m[1]-oy]})};
-}
-function dot(p,c){ctx.beginPath();ctx.arc(p[0],p[1],11,0,7);ctx.fillStyle=c;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke();}
-function frame(v,day,f,total,n){
- const W=cv.width,H=cv.height,P=v.pts,len=[0];
- for(let i=1;i<P.length;i++)len[i]=len[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);
- const L=len[len.length-1]*f;ctx.drawImage(v.bg,0,0);
- ctx.beginPath();ctx.moveTo(...P[0]);let head=P[0];
- for(let i=1;i<P.length;i++){if(len[i]<=L){head=P[i];ctx.lineTo(...head);continue;}
-  const t=(L-len[i-1])/(len[i]-len[i-1]||1);head=[P[i-1][0]+(P[i][0]-P[i-1][0])*t,P[i-1][1]+(P[i][1]-P[i-1][1])*t];ctx.lineTo(...head);break;}
- ctx.lineJoin=ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.lineWidth=12;ctx.stroke();ctx.strokeStyle='#1a73e8';ctx.lineWidth=7;ctx.stroke();
- dot(P[0],'#188038');dot(head,'#d93025');
- ctx.fillStyle='rgba(255,255,255,.93)';ctx.fillRect(20,20,W-40,130);
- ctx.fillStyle='#202124';ctx.textAlign='center';ctx.font='bold 46px sans-serif';
- ctx.fillText(new Date(day.date+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',weekday:'short',timeZone:'UTC'}),W/2,78);
- ctx.font='32px sans-serif';ctx.fillText(`${day.d.toFixed(1)} km  •  Day ${n}/${days.length}  •  Total ${total.toFixed(0)} km`,W/2,126);
- ctx.font='18px sans-serif';ctx.textAlign='right';ctx.fillStyle='#5f6368';
- ctx.fillText($('base').value==='osm'?'© OpenStreetMap contributors':'© OpenStreetMap contributors © CARTO',W-10,H-10);
-}
-$('go').onclick=async()=>{
- const go=$('go');go.disabled=true;$('dl').innerHTML='';failed=loaded=0;
- [cv.width,cv.height]=$('shape').value.split('x').map(Number);
- let lock;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
- try{
-  const type=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
-  if(!type)throw new Error('ഈ ബ്രൗസറിൽ വീഡിയോ റെക്കോർഡിംഗ് ഇല്ല. Chrome ഉപയോഗിക്കുക.');
-  let v=await view(days[0]);
-  if(!loaded)throw new Error('മാപ്പ് ലോഡ് ആയില്ല. ഇന്റർനെറ്റ് പരിശോധിക്കുക, അല്ലെങ്കിൽ Base map മാറ്റുക.');
-  frame(v,days[0],0,0,1);
-  const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:5e6}),chunks=[];
-  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  const done=new Promise(r=>rec.onstop=r);rec.start(1000);
-  const dur=Math.max(1,+$('sec').value)*1000;let total=0;
-  for(let i=0;i<days.length;i++){
-   if(i){rec.pause();v=await view(days[i]);frame(v,days[i],0,total,i+1);rec.resume();}
-   const before=total;
-   await new Promise(res=>{const t0=performance.now();const step=()=>{
-     const e=performance.now()-t0,f=Math.min(1,e/(dur*0.75));
-     frame(v,days[i],f,before+days[i].d*f,i+1);e<dur?requestAnimationFrame(step):res();};step();});
-   total+=days[i].d;go.textContent=`${i+1}/${days.length} ദിവസം...`;
-  }
-  rec.stop();await done;
-  const blob=new Blob(chunks,{type:type.split(';')[0]}),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='Timeline_2026.'+(type.includes('mp4')?'mp4':'webm');a.textContent='⬇ വീഡിയോ ഡൗൺലോഡ് ചെയ്യുക';
-  $('dl').append(a);if(failed)$('dl').append(`${failed} മാപ്പ് ടൈലുകൾ ലോഡ് ആയില്ല.`);
- }catch(e){$('dl').textContent=e.message;}
- lock?.release();go.disabled=false;go.textContent='വീഡിയോ ഉണ്ടാക്കുക';
-};
-</script></body></html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Telangana Cadastral Draw → KML</title>
+
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <link rel="stylesheet" href="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.css" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/plugins/mapbox-gl-draw/v1.4.3/mapbox-gl-draw.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/tokml@0.4.0/tokml.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #111; }
+    #map { width: 100%; height: 100%; }
+
+    .fab-col {
+      position: absolute; right: 12px; bottom: 100px; z-index: 10;
+      display: flex; flex-direction: column; gap: 10px; align-items: center;
+    }
+    .fab {
+      width: 48px; height: 48px; border-radius: 50%; border: none;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.35); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; color: #fff;
+      transition: transform 0.15s, opacity 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fab:active { transform: scale(0.92); }
+    .fab:disabled { opacity: 0.4; pointer-events: none; }
+    .fab-draw   { background: #2563eb; }
+    .fab-dl     { background: #059669; }
+    .fab-clear  { background: #dc2626; }
+    .fab-locate { background: #4b5563; }
+    .fab-layers { background: #7c3aed; }
+    .fab-menu {
+      background: #1f2937; position: absolute; top: 12px; right: 12px; z-index: 10;
+    }
+
+    .toast {
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+      z-index: 10; background: rgba(17,24,39,0.9); color: #f9fafb;
+      padding: 8px 14px; border-radius: 20px; font-size: 12px;
+      max-width: 90%; text-align: center; pointer-events: none;
+      opacity: 0; transition: opacity 0.25s;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; }
+
+    .sheet-backdrop {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 20; display: none;
+    }
+    .sheet-backdrop.open { display: block; }
+    .sheet {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 21;
+      background: #fff; border-radius: 16px 16px 0 0;
+      padding: 16px 18px 28px; max-height: 55%; overflow-y: auto;
+      transform: translateY(110%); transition: transform 0.28s ease;
+      box-shadow: 0 -4px 24px rgba(0,0,0,0.2);
+    }
+    .sheet.open { transform: translateY(0); }
+    .sheet h2 { font-size: 16px; margin-bottom: 8px; }
+    .sheet p, .sheet li { font-size: 13px; color: #374151; line-height: 1.5; }
+    .sheet ul { padding-left: 18px; margin: 8px 0; }
+    .sheet .close-btn {
+      position: absolute; top: 12px; right: 14px;
+      background: #f3f4f6; border: none; width: 32px; height: 32px;
+      border-radius: 50%; font-size: 18px; cursor: pointer;
+    }
+    .maplibregl-ctrl-attrib {
+      font-size: 9px !important; max-width: 50%;
+      background: rgba(255,255,255,0.75) !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <button class="fab fab-menu" id="btnMenu" title="Info">⋯</button>
+
+  <div class="fab-col">
+    <button class="fab fab-draw"   id="btnDraw"   title="Draw polygon">✏️</button>
+    <button class="fab fab-dl"     id="btnDownload" disabled title="Download KML">⬇️</button>
+    <button class="fab fab-clear"  id="btnClear"  title="Clear">🗑️</button>
+    <button class="fab fab-layers" id="btnBase"   title="Toggle satellite">🛰️</button>
+    <button class="fab fab-locate" id="btnLocate" title="My location">📍</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="sheet-backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet">
+    <button class="close-btn" id="btnCloseSheet">×</button>
+    <h2>Telangana Cadastral → KML</h2>
+    <p>MapLibre + same tiles as villageoffice.github.io (indianopenmaps / TGRAC).</p>
+    <ul>
+      <li><b>✏️</b> Polygon വരയ്ക്കുക</li>
+      <li><b>⬇️</b> KML download</li>
+      <li><b>🗑️</b> Clear</li>
+      <li><b>🛰️</b> OSM ↔ Satellite</li>
+      <li><b>📍</b> My location</li>
+    </ul>
+    <p style="margin-top:10px;font-size:12px;color:#6b7280;">
+      • Survey numbers (SNo) zoom 14+ ൽ കാണാം<br>
+      • True vector → high zoom-ൽ sharp<br>
+      • Same source as villageoffice · max zoom 22
+    </p>
+  </div>
+
+  <script>
+    const CADASTRAL_TILES = 'https://indianopenmaps.com/not-so-open/cadastrals/telangana/bhunaksha/tracgis/{z}/{x}/{y}.pbf';
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        version: 8,
+        sources: {
+          osm: {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            attribution: '© OpenStreetMap',
+            maxzoom: 19
+          },
+          sat: {
+            type: 'raster',
+            tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+            tileSize: 256,
+            attribution: 'Esri',
+            maxzoom: 19
+          },
+          cadastral: {
+            type: 'vector',
+            tiles: [CADASTRAL_TILES],
+            minzoom: 0,
+            maxzoom: 13,
+            attribution: 'Cadastral © TGRAC / indianopenmaps'
+          }
+        },
+        layers: [
+          { id: 'osm', type: 'raster', source: 'osm' },
+          { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } }
+        ],
+        glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf'
+      },
+      center: [78.4867, 17.3850],
+      zoom: 13,
+      maxZoom: 22
+    });
+
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: false }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120 }), 'bottom-left');
+
+    function toast(msg, ms) {
+      ms = ms || 2800;
+      var el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.classList.remove('show'); }, ms);
+    }
+
+    function addCadastralLayers(sourceLayer) {
+      ['cadastral-fill', 'cadastral-line', 'cadastral-label'].forEach(function (id) {
+        if (map.getLayer(id)) map.removeLayer(id);
+      });
+      map.addLayer({
+        id: 'cadastral-fill',
+        type: 'fill',
+        source: 'cadastral',
+        'source-layer': sourceLayer,
+        paint: {
+          'fill-color': '#fda4af',
+          'fill-opacity': 0.06
+        },
+        minzoom: 10
+      });
+      map.addLayer({
+        id: 'cadastral-line',
+        type: 'line',
+        source: 'cadastral',
+        'source-layer': sourceLayer,
+        paint: {
+          'line-color': '#be123c',
+          'line-width': [
+            'interpolate', ['linear'], ['zoom'],
+            10, 0.5,
+            13, 1.0,
+            16, 1.8,
+            19, 2.6,
+            22, 3.5
+          ],
+          'line-opacity': 0.95
+        },
+        minzoom: 10
+      });
+      // Survey number labels – SNo preferred, else Parcel_num
+      map.addLayer({
+        id: 'cadastral-label',
+        type: 'symbol',
+        source: 'cadastral',
+        'source-layer': sourceLayer,
+        minzoom: 14,
+        layout: {
+          'text-field': [
+            'coalesce',
+            ['to-string', ['get', 'SNo']],
+            ['to-string', ['get', 'Parcel_num']],
+            ['to-string', ['get', 'parcel_num']],
+            ['to-string', ['get', 'SY_NO']],
+            ['to-string', ['get', 'survey_no']],
+            ''
+          ],
+          'text-size': [
+            'interpolate', ['linear'], ['zoom'],
+            14, 9,
+            16, 11,
+            18, 13,
+            20, 15
+          ],
+          'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+          'text-anchor': 'center',
+          'text-allow-overlap': false,
+          'text-ignore-placement': false,
+          'text-padding': 2,
+          'symbol-placement': 'point'
+        },
+        paint: {
+          'text-color': '#7f1d1d',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 1.5,
+          'text-halo-blur': 0.5,
+          'text-opacity': [
+            'interpolate', ['linear'], ['zoom'],
+            14, 0.75,
+            16, 0.95
+          ]
+        }
+      });
+    }
+
+    function detectSourceLayer() {
+      var url = 'https://indianopenmaps.com/not-so-open/cadastrals/telangana/bhunaksha/tracgis/13/5882/3694.pbf';
+      fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+        var bytes = new Uint8Array(buf);
+        var chars = [];
+        for (var i = 0; i < bytes.length; i++) {
+          var b = bytes[i];
+          chars.push((b >= 32 && b < 127) ? String.fromCharCode(b) : ' ');
+        }
+        var text = chars.join('');
+        var names = text.match(/[A-Za-z][A-Za-z0-9_]{3,50}/g) || [];
+        var uniq = [];
+        var seen = {};
+        for (var j = 0; j < names.length; j++) {
+          var n = names[j];
+          if (!seen[n]) { seen[n] = 1; uniq.push(n); }
+        }
+        // Prefer cadastral-like names
+        var prefer = uniq.filter(function (n) {
+          return /cadastr|parcel|trac|bhun|survey|plot|poly|feature/i.test(n);
+        });
+        var candidates = prefer.concat(uniq).filter(function (n, idx, arr) {
+          return arr.indexOf(n) === idx;
+        });
+        console.log('Tile layer candidates:', candidates.slice(0, 25));
+
+        var tryList = [
+          'TRACGIS_Bhunaksha_Cadastrals',
+          'TRACGIS_Bhunaksha_Cadastral'
+        ].concat(prefer).concat(uniq);
+
+        var tried = {};
+        function tryOne(k) {
+          if (k >= tryList.length) {
+            toast('Cadastral tiles loaded (check console for layer)');
+            return;
+          }
+          var name = tryList[k];
+          if (tried[name]) { tryOne(k + 1); return; }
+          tried[name] = 1;
+          addCadastralLayers(name);
+          setTimeout(function () {
+            var feats = map.querySourceFeatures('cadastral', { sourceLayer: name });
+            if (feats && feats.length > 0) {
+              toast('Cadastral sharp · ' + name);
+            } else {
+              tryOne(k + 1);
+            }
+          }, 600);
+        }
+        tryOne(0);
+      }).catch(function () {
+        addCadastralLayers('TRACGIS_Bhunaksha_Cadastrals');
+        toast('Cadastral added (fallback)');
+      });
+    }
+
+    map.on('load', function () {
+      detectSourceLayer();
+    });
+
+    // Draw
+    var draw = new MapboxDraw({
+      displayControlsDefault: false,
+      controls: {},
+      defaultMode: 'simple_select',
+      styles: [
+        {
+          id: 'gl-draw-polygon-fill',
+          type: 'fill',
+          filter: ['all', ['==', '$type', 'Polygon'], ['!=', 'mode', 'static']],
+          paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.15 }
+        },
+        {
+          id: 'gl-draw-polygon-stroke',
+          type: 'line',
+          filter: ['all', ['==', '$type', 'Polygon'], ['!=', 'mode', 'static']],
+          paint: { 'line-color': '#2563eb', 'line-width': 2.5 }
+        },
+        {
+          id: 'gl-draw-polygon-midpoint',
+          type: 'circle',
+          filter: ['all', ['==', '$type', 'Point'], ['==', 'meta', 'midpoint']],
+          paint: { 'circle-radius': 4, 'circle-color': '#2563eb' }
+        },
+        {
+          id: 'gl-draw-polygon-and-line-vertex',
+          type: 'circle',
+          filter: ['all', ['==', 'meta', 'vertex'], ['==', '$type', 'Point']],
+          paint: {
+            'circle-radius': 5,
+            'circle-color': '#fff',
+            'circle-stroke-color': '#2563eb',
+            'circle-stroke-width': 2
+          }
+        },
+        {
+          id: 'gl-draw-line',
+          type: 'line',
+          filter: ['all', ['==', '$type', 'LineString'], ['!=', 'mode', 'static']],
+          paint: {
+            'line-color': '#2563eb',
+            'line-width': 2.5,
+            'line-dasharray': [2, 1]
+          }
+        }
+      ]
+    });
+    map.addControl(draw);
+
+    function updateDownloadBtn() {
+      var data = draw.getAll();
+      var has = data.features.some(function (f) { return f.geometry.type === 'Polygon'; });
+      document.getElementById('btnDownload').disabled = !has;
+    }
+
+    map.on('draw.create', function () {
+      var data = draw.getAll();
+      var polys = data.features.filter(function (f) { return f.geometry.type === 'Polygon'; });
+      if (polys.length > 1) {
+        for (var i = 0; i < polys.length - 1; i++) draw.delete(polys[i].id);
+      }
+      updateDownloadBtn();
+      toast('Polygon ready · ⬇️ അമർത്തുക');
+    });
+    map.on('draw.update', updateDownloadBtn);
+    map.on('draw.delete', updateDownloadBtn);
+
+    document.getElementById('btnDraw').addEventListener('click', function () {
+      draw.changeMode('draw_polygon');
+      toast('Vertices click ചെയ്യുക · first point-ൽ click ചെയ്ത് close');
+    });
+
+    document.getElementById('btnDownload').addEventListener('click', function () {
+      var data = draw.getAll();
+      var poly = null;
+      for (var i = 0; i < data.features.length; i++) {
+        if (data.features[i].geometry.type === 'Polygon') { poly = data.features[i]; break; }
+      }
+      if (!poly) return;
+      var fc = { type: 'FeatureCollection', features: [poly] };
+      var kml = tokml(fc, { name: 'Telangana Polygon', description: 'Drawn ' + new Date().toISOString() });
+      var blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'telangana_polygon_' + Date.now() + '.kml';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('KML download started');
+    });
+
+    document.getElementById('btnClear').addEventListener('click', function () {
+      draw.deleteAll();
+      updateDownloadBtn();
+      toast('Cleared');
+    });
+
+    var usingSat = false;
+    document.getElementById('btnBase').addEventListener('click', function () {
+      usingSat = !usingSat;
+      map.setLayoutProperty('osm', 'visibility', usingSat ? 'none' : 'visible');
+      map.setLayoutProperty('sat', 'visibility', usingSat ? 'visible' : 'none');
+      toast(usingSat ? 'Satellite' : 'OpenStreetMap');
+    });
+
+    document.getElementById('btnLocate').addEventListener('click', function () {
+      if (!navigator.geolocation) { toast('Geolocation not available'); return; }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 17 });
+        new maplibregl.Marker({ color: '#16a34a' })
+          .setLngLat([pos.coords.longitude, pos.coords.latitude])
+          .addTo(map);
+        toast('Location found');
+      }, function () { toast('Location permission denied'); }, { enableHighAccuracy: true });
+    });
+
+    var sheet = document.getElementById('sheet');
+    var backdrop = document.getElementById('backdrop');
+    document.getElementById('btnMenu').addEventListener('click', function () {
+      sheet.classList.add('open'); backdrop.classList.add('open');
+    });
+    document.getElementById('btnCloseSheet').addEventListener('click', function () {
+      sheet.classList.remove('open'); backdrop.classList.remove('open');
+    });
+    backdrop.addEventListener('click', function () {
+      sheet.classList.remove('open'); backdrop.classList.remove('open');
+    });
+
+    toast('MapLibre · zoom ചെയ്താലും cadastral sharp', 3500);
+  </script>
+</body>
+</html>
